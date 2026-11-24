@@ -1,0 +1,7 @@
+{
+  "name":"PitchAnalyzer.Unity.MediaPipePlugin",
+  "references":["PitchAnalyzer.Unity.Pose","Mediapipe.Runtime"],
+  "autoReferenced":false,
+  "defineConstraints":["PITCHANALYZER_MEDIAPIPE"],
+  "versionDefines":[{"name":"com.github.homuler.mediapipe","expression":"[0.16.3,0.17.0)","define":"PITCHANALYZER_MEDIAPIPE"}]
+}

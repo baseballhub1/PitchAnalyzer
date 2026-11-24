@@ -1,0 +1,17 @@
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+
+/BuildLogs/
+/UnityProject/Library/
+/UnityProject/Temp/
+/UnityProject/Logs/
+/UnityProject/Obj/
+/UnityProject/UserSettings/
+/UnityProject/Packages/com.github.homuler.mediapipe/
+/UnityProject/Assets/StreamingAssets/Models/*.task
+
+/UnityProject/Assets/PitchAnalyzer/Plugins/PitchAnalyzer.Core.dll
+/UnityProject/Assets/PitchAnalyzer/Resources/Samples/*_landmarks.json
