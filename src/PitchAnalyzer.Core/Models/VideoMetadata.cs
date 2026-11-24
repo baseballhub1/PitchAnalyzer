@@ -15,5 +15,12 @@ namespace PitchAnalyzer.Core.Models
         public bool HorizontallyMirroredAfterRotation { get; set; }
         public string? CameraSetupId { get; set; }
         public int? StandingReferenceFrame { get; set; }
+        public double? ReferenceTopY { get; set; }
+        public double? ReferenceGroundY { get; set; }
+        public bool CameraMotionOrTilt { get; set; }
+        public bool CaptureSpeedKnown { get; set; }
+        public (double left, double top, double right, double bottom)? PitcherRegion { get; set; }
+        public System.Collections.Generic.Dictionary<(int frame, LandmarkType joint), (double x, double y)> JointCorrections { get; }
+            = new System.Collections.Generic.Dictionary<(int, LandmarkType), (double, double)>();
     }
 }

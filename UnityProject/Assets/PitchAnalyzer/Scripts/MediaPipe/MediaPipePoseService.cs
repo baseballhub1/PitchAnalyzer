@@ -45,7 +45,7 @@ namespace PitchAnalyzer.Unity.Pose
             return service;
         }
 
-        public async Task<PoseFrame> DetectAsync(byte[] rgba, int width, int height, PoseImageFile frame, CancellationToken token)
+        public async Task<PoseFrame> DetectAsync(byte[] rgba, int width, int height, PoseImageFile frame, CancellationToken token, long? nativeTimestamp = null)
         {
             if (width <= 0 || height <= 0 || rgba == null || rgba.LongLength < (long)width * height * 4)
                 throw new ArgumentException("RGBA 이미지 버퍼 크기가 잘못되었습니다.");
@@ -53,7 +53,7 @@ namespace PitchAnalyzer.Unity.Pose
             try
             {
                 if (disposed || failed) throw new InvalidOperationException("추론 세션을 새로 시작하세요.");
-                long timestamp = PoseFrameConverter.VideoMilliseconds(frame.Seconds);
+                long timestamp = nativeTimestamp ?? PoseFrameConverter.VideoMilliseconds(frame.Seconds);
                 if (mode == PoseMode.Video && (timestamp <= lastMilliseconds || frame.Number <= lastFrame))
                     throw new ArgumentException("VIDEO 프레임 번호와 타임스탬프는 증가해야 합니다.");
 

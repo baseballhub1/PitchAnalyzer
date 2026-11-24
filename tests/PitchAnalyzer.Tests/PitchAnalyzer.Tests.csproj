@@ -16,6 +16,7 @@
   <ItemGroup>
     <Compile Include="../../UnityProject/Assets/PitchAnalyzer/Scripts/MediaPipe/MediaPipeConfiguration.cs" Link="MediaPipe/MediaPipeConfiguration.cs" />
     <Compile Include="../../UnityProject/Assets/PitchAnalyzer/Scripts/MediaPipe/PoseFrameConverter.cs" Link="MediaPipe/PoseFrameConverter.cs" />
+    <Compile Include="../../UnityProject/Assets/PitchAnalyzer/Scripts/MediaPipe/RawVideoFrameReader.cs" Link="MediaPipe/RawVideoFrameReader.cs" />
     <Compile Include="../../UnityProject/Assets/PitchAnalyzer/Scripts/MediaPipe/MediaPipePoseService.cs" Link="MediaPipe/MediaPipePoseService.cs" />
   </ItemGroup>
 </Project>

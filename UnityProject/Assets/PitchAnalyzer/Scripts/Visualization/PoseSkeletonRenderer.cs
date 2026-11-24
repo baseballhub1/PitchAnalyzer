@@ -4,10 +4,17 @@ using UnityEngine;
 
 namespace PitchAnalyzer.Unity.Pose
 {
-    public sealed class PoseSkeletonRenderer
+    public sealed class PoseSkeletonRenderer : IDisposable
     {
         private readonly PoseLandmark[] points = new PoseLandmark[33];
         private readonly Vector2[] coordinates = new Vector2[33];
+
+        private Material previewMaterial;
+        private RenderTexture orientedPreview;
+        private Texture2D previousSource;
+        private uint previousUpdate;
+        private int previousRotation;
+        private bool previousMirror;
 
         public static Vector2 Orient(float x, float y, int rotation, bool mirror)
         {
@@ -34,7 +41,7 @@ namespace PitchAnalyzer.Unity.Pose
             Rect fit = Fit(area, texture.width, texture.height, settings.Rotation);
             GUI.BeginGroup(fit);
             var cover = new Rect(0, 0, fit.width, fit.height);
-            DrawImage(texture, cover, settings);
+            GUI.DrawTexture(cover, Preview(texture, settings), ScaleMode.StretchToFill);
             if (show && frame != null)
             {
                 Array.Clear(points, 0, points.Length);
@@ -60,17 +67,48 @@ namespace PitchAnalyzer.Unity.Pose
             GUI.EndGroup();
         }
 
-        private static void DrawImage(Texture texture, Rect rect, MediaPipeConfiguration settings)
+        private Texture Preview(Texture2D source, MediaPipeConfiguration settings)
         {
-            var previous = GUI.matrix;
-            var c = (Vector3)rect.center;
-            var rotation = Matrix4x4.Rotate(Quaternion.Euler(0, 0, settings.Rotation));
-            var mirror = Matrix4x4.Scale(new Vector3(settings.Mirror ? -1 : 1, 1, 1));
-            GUI.matrix = previous * Matrix4x4.Translate(c) * mirror * rotation * Matrix4x4.Translate(-c);
-            if (settings.Rotation == 90 || settings.Rotation == 270)
-                rect = new Rect(rect.center - new Vector2(rect.height, rect.width) / 2, new Vector2(rect.height, rect.width));
-            GUI.DrawTexture(rect, texture, ScaleMode.StretchToFill);
-            GUI.matrix = previous;
+            if (settings.Rotation == 0 && !settings.Mirror) return source;
+
+            bool swapped = settings.Rotation == 90 || settings.Rotation == 270;
+            int width = swapped ? source.height : source.width;
+            int height = swapped ? source.width : source.height;
+            if (!orientedPreview || orientedPreview.width != width || orientedPreview.height != height)
+            {
+                DestroyPreview();
+                orientedPreview = new RenderTexture(width, height, 0) { name = "Oriented pose preview" };
+            }
+
+            if (previousSource != source || previousUpdate != source.updateCount ||
+                previousRotation != settings.Rotation || previousMirror != settings.Mirror)
+            {
+                if (!previewMaterial)
+                    previewMaterial = new Material(Resources.Load<Shader>("PosePreview"));
+                previewMaterial.SetInt("_QuarterTurns", settings.Rotation / 90);
+                previewMaterial.SetInt("_Mirror", settings.Mirror ? 1 : 0);
+                Graphics.Blit(source, orientedPreview, previewMaterial);
+                previousSource = source;
+                previousUpdate = source.updateCount;
+                previousRotation = settings.Rotation;
+                previousMirror = settings.Mirror;
+            }
+            return orientedPreview;
+        }
+
+        public void Dispose()
+        {
+            DestroyPreview();
+            if (previewMaterial) UnityEngine.Object.Destroy(previewMaterial);
+        }
+
+        private void DestroyPreview()
+        {
+            previousSource = null;
+            if (!orientedPreview) return;
+            orientedPreview.Release();
+            UnityEngine.Object.Destroy(orientedPreview);
+            orientedPreview = null;
         }
     }
 }

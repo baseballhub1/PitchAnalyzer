@@ -1,6 +1,6 @@
 namespace PitchAnalyzer.Core.Models
 {
-    public enum PitchingPhase { Start, PeakLegLift, FootPlant, EstimatedRelease, FollowThrough, End }
+    public enum PitchingPhase { Start, PeakLegLift, FootPlant, EstimatedRelease, FollowThrough, End, PeakAnkle, StandingReference, Ready }
 
     public sealed class PitchingEvent
     {

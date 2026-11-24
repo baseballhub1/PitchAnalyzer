@@ -1,5 +1,6 @@
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
@@ -26,6 +27,18 @@ namespace PitchAnalyzer.Unity.Pose
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new IOException("Unable to save MediaPipeTestScene.");
             AssetDatabase.SaveAssets();
             Debug.Log("PITCH_ANALYZER_MEDIAPIPE_SCENE_CREATED");
+        }
+
+        public static void BuildWindows()
+        {
+            string projectRoot = Path.GetDirectoryName(Application.dataPath);
+            var output = Path.GetFullPath(Path.Combine(projectRoot, "../BuildLogs/Windows/PitchAnalyzer.exe"));
+            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            var report = BuildPipeline.BuildPlayer(new[] { "Assets/PitchAnalyzer/Scenes/MainScene.unity", ScenePath },
+                output, BuildTarget.StandaloneWindows64, BuildOptions.None);
+            if (report.summary.result != BuildResult.Succeeded)
+                throw new System.InvalidOperationException($"Windows build failed ({report.summary.result}).");
+            Debug.Log("PITCH_ANALYZER_WIN64_BUILD_OK");
         }
     }
 }

@@ -28,6 +28,7 @@ namespace PitchAnalyzer.Unity
         };
 
         [SerializeField] private Row[] rows;
+        private Row releaseArm;
         [SerializeField] private Text source;
         [SerializeField] private Text details;
         [SerializeField] private Button detailsButton;
@@ -51,6 +52,7 @@ namespace PitchAnalyzer.Unity
             details.text = "";
             details.gameObject.SetActive(false);
             detailsButton.gameObject.SetActive(false);
+            if (releaseArm != null) releaseArm.metric.transform.parent.gameObject.SetActive(false);
             for (int i = 0; i < rows.Length; i++)
             {
                 rows[i].metric.text = Label(DisplayOrder[i]);
@@ -64,16 +66,26 @@ namespace PitchAnalyzer.Unity
             if (!IsConfigured) return;
             source.text = $"A: {Source(result.A.Source)}   ·   B: {Source(result.B.Source)}\n영상에 투영된 2D 측정값";
             var notes = new StringBuilder();
+            foreach (var item in new[] { ("A", result.A), ("B", result.B) })
+            {
+                if (item.Item2.TimingBasis == null) continue;
+                var clock = item.Item2.TimingBasis == "capture time" ? "촬영 배율 보정 시간" : "영상 재생 시간";
+                var basis = item.Item2.Raw.Values[Metric.MaxKneeHeight].Basis ?? item.Item2.Raw.Values[Metric.EstimatedReleaseHeight].Basis;
+                notes.AppendLine($"{item.Item1} · {clock}" + (basis == "nose-to-ground proxy" ? " · 코–지면 높이 대리 기준" :
+                    basis == "manual projected stature" ? " · 수동 정수리–지면 기준" : ""));
+            }
             if (!string.IsNullOrEmpty(result.CameraWarning))
                 notes.AppendLine("촬영 조건이 다르거나 확인되지 않아 비교 신뢰도가 낮을 수 있습니다.");
 
             foreach (var value in result.Rows)
             {
                 int index = Array.IndexOf(DisplayOrder, value.Metric);
-                if (index < 0) continue;
-                var row = rows[index];
+                if (index < 0 && value.Metric != Metric.EstimatedReleaseArmAngle) continue;
+                var row = index < 0 ? GetReleaseArmRow() : rows[index];
                 row.a.text = Format(value.A);
                 row.b.text = Format(value.B);
+                if (!value.Difference.Success && value.A.Success && value.B.Success)
+                    notes.AppendLine($"{row.metric.text} 차이 · {value.Difference.FailureReason}");
                 row.difference.text = Format(value.Difference, true);
                 if (!value.A.Success) notes.AppendLine($"{row.metric.text} A · {value.A.FailureReason}");
                 if (!value.B.Success) notes.AppendLine($"{row.metric.text} B · {value.B.FailureReason}");
@@ -83,6 +95,27 @@ namespace PitchAnalyzer.Unity
             details.text = notes.ToString().TrimEnd();
             detailsButton.gameObject.SetActive(details.text.Length > 0);
             details.gameObject.SetActive(!string.IsNullOrEmpty(result.CameraWarning));
+        }
+
+        private Row GetReleaseArmRow()
+        {
+            if (releaseArm == null)
+            {
+                var sourceRow = rows[rows.Length - 1].metric.transform.parent;
+                var obj = Instantiate(sourceRow.gameObject, sourceRow.parent);
+                obj.name = "Release Arm Angle";
+                obj.transform.SetSiblingIndex(sourceRow.GetSiblingIndex());
+                releaseArm = new Row
+                {
+                    metric = obj.transform.Find("Metric").GetComponent<Text>(),
+                    a = obj.transform.Find("A").GetComponent<Text>(),
+                    b = obj.transform.Find("B").GetComponent<Text>(),
+                    difference = obj.transform.Find("Difference").GetComponent<Text>()
+                };
+                releaseArm.metric.text = "팔 각도 (릴리스 추정)";
+            }
+            releaseArm.metric.transform.parent.gameObject.SetActive(true);
+            return releaseArm;
         }
 
         public string DisplayedValue(Metric metric, int column)
@@ -104,6 +137,21 @@ namespace PitchAnalyzer.Unity
             foreach (var phase in analysis.Raw.Events.Values)
                 if (!phase.Success && unique.Add(phase.FailureReason))
                     notes.AppendLine($"{slot} {phase.Phase} · {phase.FailureReason}");
+            if (analysis.Source == PoseDataSource.MediaPipe)
+            {
+                foreach (var phase in analysis.Raw.Events.Values)
+                    if (phase.Success) notes.AppendLine($"{slot} {phase.Phase} · {phase.FrameNumber}번 · {phase.TimestampSeconds:F3}초" +
+                        (phase.IsManual ? " · 수동" : " · 자동"));
+                foreach (var metric in new[] { Metric.MaxAnkleHeight, Metric.MaxKneeHeight, Metric.EstimatedReleaseArmAngle })
+                {
+                    var raw = analysis.Raw.Values[metric];
+                    var filtered = analysis.Filtered.Values[metric];
+                    if (raw.Success && filtered.Success)
+                        notes.AppendLine($"{slot} {Label(metric)} · 원본 {Format(raw)} / 보정 {Format(filtered)}");
+                }
+                if (analysis.Interpolated.Count > 0)
+                    notes.AppendLine($"{slot} · 보정 좌표 {analysis.Interpolated.Count}개 (원본 JSON 보존)");
+            }
             int displayed = 0;
             foreach (var note in analysis.Diagnostics)
             {
@@ -118,7 +166,7 @@ namespace PitchAnalyzer.Unity
             if (!result.Value.HasValue) return "측정 불가";
             var unit = result.Unit == "s" ? "초" : result.Unit;
             var format = difference ? "+0.00;-0.00;0.00" : "0.00";
-            return result.Value.Value.ToString(format, CultureInfo.InvariantCulture) + unit;
+            return result.Value.Value.ToString(format, CultureInfo.InvariantCulture) + unit + (result.IsManual ? " · 수동" : "");
         }
 
         private static string Source(PoseDataSource source)

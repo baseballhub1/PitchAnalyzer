@@ -50,6 +50,33 @@ namespace PitchAnalyzer.Unity.Pose
             }
         }
 
+        public static (int x, int y, int w, int h) PixelCrop(
+            (double left, double top, double right, double bottom) region, int width, int height)
+        {
+            if (!(region.left >= 0 && region.top >= 0 && region.right <= 1 && region.bottom <= 1 &&
+                region.right > region.left && region.bottom > region.top))
+                throw new ArgumentException("Invalid pitcher region.", nameof(region));
+            int left = (int)Math.Floor(region.left * width), top = (int)Math.Floor(region.top * height);
+            return (left, top, (int)Math.Ceiling(region.right * width) - left,
+                (int)Math.Ceiling(region.bottom * height) - top);
+        }
+
+        public static void CopyCrop(byte[] input, byte[] output, int width, (int x, int y, int w, int h) crop)
+        {
+            for (int row = 0; row < crop.h; row++)
+                Buffer.BlockCopy(input, ((crop.y + row) * width + crop.x) * 4, output, row * crop.w * 4, crop.w * 4);
+        }
+
+        public static void RestoreCropCoordinates(PoseFrame frame, (int x, int y, int w, int h) crop, int width, int height)
+        {
+            foreach (var joint in frame.ImageLandmarks)
+            {
+                joint.X = (crop.x + joint.X * crop.w) / width;
+                joint.Y = (crop.y + joint.Y * crop.h) / height;
+                joint.Z *= (double)crop.w / width;
+            }
+        }
+
         public static long VideoMilliseconds(double seconds)
         {
             // The plugin further multiplies this value by 1,000 to get microseconds.

@@ -15,3 +15,5 @@ TestResults/
 
 /UnityProject/Assets/PitchAnalyzer/Plugins/PitchAnalyzer.Core.dll
 /UnityProject/Assets/PitchAnalyzer/Resources/Samples/*_landmarks.json
+
+/UnityProject/FFmpeg/

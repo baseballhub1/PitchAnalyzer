@@ -51,6 +51,7 @@ namespace PitchAnalyzer.Unity.Pose
             token.ThrowIfCancellationRequested();
             if (!target.LoadImage(encoded, false))
                 throw new InvalidDataException("PNG/JPEG 이미지 해석 실패: " + Path.GetFileName(path));
+            target.IncrementUpdateCount();
         }
 
         private sealed class ImageSource : IPoseFrameSource, IDisposable

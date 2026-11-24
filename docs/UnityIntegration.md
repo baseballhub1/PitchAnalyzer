@@ -26,13 +26,51 @@ Unity 6 Editor와 Windows용 .NET 10 SDK를 준비합니다. 활성 Unity 라이
 
 ## 3단계 MediaPipe 통합
 
-공식 0.16.3 임베디드 패키지와 세 가지 Pose Landmarker 모델을 배치했습니다. `Assets/PitchAnalyzer/Scripts/MediaPipe`에는 모델 로더·CPU 서비스·기존 포즈 공급자 연결이 있고, 네이티브 브리지는 패키지 버전 조건을 충족할 때만 컴파일됩니다. 별도 테스트 씬은 Editor 생성기에 포함했습니다. 앱의 메인 비교 화면은 기존 가상 데이터와 연결되어 있습니다.
+Unity 6 `6000.0.85f2`에서 프로젝트를 열어 컴파일하고, 0.16.3 임베디드 패키지와 Lite·Full·Heavy 모델을 설치했습니다. Windows x64 빌드와 Editor 테스트를 실행했습니다. 설치 파일은 필요한 경우 스크립트에서 다시 복원할 수 있습니다.
 
-실행 경로, 공식 샘플, 본인 이미지 및 연속 프레임 테스트는 [MediaPipe 검증](MediaPipeVerification.md)에 있습니다. 플러그인·모델 출처와 검증 해시는 [MediaPipe 배포 자산](MediaPipeAssets.md)을 참고하세요.
+```powershell
+.\tools\validate-mediapipe.ps1 -BuildWindows
+.\tools\validate-mediapipe.ps1 -PoseImage 'C:\my-poses\single.jpg' -PoseSequence 'C:\my-poses\sequence.json'
+```
 
-## 4단계 연결 지점
+- Unity에서 `Assets/PitchAnalyzer/Scenes/MediaPipeTestScene.unity`를 열고 Play를 누릅니다. 파일 선택, 모델 선택, 분석 시작, 관절 신뢰도 표시와 JSON 저장을 사용할 수 있습니다. VIDEO는 번호를 맞춘 이미지 폴더나 프레임 번호와 초 단위 시간을 담은 JSON을 받습니다.
+- CPU·Full·IMAGE·1명·마스크 해제가 기본입니다. 이미지와 월드 좌표는 별도 목록에 저장하며, 추론 후 돌려놓은 원본 이미지 좌표와 방향 메타데이터를 코어에 전달합니다. 표시 단계는 같은 방향 변환을 이미지와 관절에 적용하고 종횡비를 보존합니다.
+- `-BuildWindows` 출력은 `BuildLogs/Windows/PitchAnalyzer.exe`입니다. 실행 진입점은 기존 메인 비교 씬입니다. 별도 MediaPipe 검증 씬은 Editor에서 엽니다.
+- 공식 플러그인 샘플은 Package Manager의 **Official Solutions**에서 가져옵니다. Windows에서 경로 기반 로딩이 한글 폴더에서 실패하면 테스트용 샘플 설정에서 모델을 관리 코드로 읽어 `BaseOptions.modelAssetBuffer`에 전달합니다. 현재 작업 폴더에서는 이 방식으로 공식 씬의 33개 관절 표시를 확인했습니다.
 
-- 운영체제 파일 선택 및 프레임 디코더는 `IPoseFrameSource`에 원본 프레임 번호, 재생 PTS, 실제 크기와 방향 메타데이터를 전달합니다. 실제 데이터는 `PoseDataSource.MediaPipe`로 유지합니다.
-- A·B 영상 입력과 재생 핸들은 각 `VideoSlotController`에 연결할 수 있습니다. 추론 세션은 영상별로 열고 종료합니다. [Unity VideoPlayer API](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Video.VideoPlayer.html)
-- 취소와 진행률은 기존 어댑터를 사용합니다. 플레이어의 실제 표시 사각형에 맞춰 스켈레톤을 배치하고, 필요한 경우 `IPitchAnalyzer.Analyze`에 사용자가 수정한 이벤트 프레임을 전달합니다.
-- Android의 StreamingAssets는 `UnityWebRequest`로 읽는 경로를 준비했습니다. Android/iOS 기기 빌드와 GPU 추론 지원은 별도 검증이 필요합니다.
+테스트 입력 형식은 [MediaPipe 검증](MediaPipeVerification.md), 실측과 미검증 항목은 [개발 상태](DevelopmentStatus.md), 다운로드와 라이선스는 [MediaPipe 배포 자산](MediaPipeAssets.md)에 있습니다.
+
+## 4단계 Windows MP4 비교
+
+Windows x64 빌드를 실행하거나 Unity에서 `Assets/PitchAnalyzer/Scenes/MainScene.unity`를 열어 Play를 누릅니다. MediaPipe 0.16.3과 기존 Lite·Full 모델을 그대로 사용합니다.
+
+1. A·B 카드의 **영상 업로드**에서 각각 로컬 MP4를 고릅니다. 카드별로 투구 손, 추가 회전, 좌우 반전을 선택할 수 있습니다.
+2. **모델 · Full** 버튼으로 Lite와 전환합니다. **비교 분석 시작**을 누르면 A의 프레임 처리 후 B를 처리합니다. 진행률은 처리 프레임 수로 표시되며, **분석 취소**로 디코더와 추론 세션을 종료할 수 있습니다.
+3. **재생** 중 VideoPlayer가 표시하는 프레임 번호에 대응하는 관절을 그립니다. 분석 후 **이전 프레임 / 다음 프레임**은 FFmpeg로 선택한 번호의 원본 이미지 한 장을 직접 읽습니다. 검토를 끝내면 **원래 위치 재생**이 일시 정지한 VideoPlayer 위치에서 이어집니다.
+4. 카드의 측정 단계 버튼으로 투구 시작·최대 레그킥·앞발 착지·릴리스 추정·팔로스루·동작 종료를 선택합니다. **현재 프레임 지정** 또는 **자동 프레임 복원**을 누르면 저장된 포즈로 기존 비교표를 다시 계산합니다.
+5. **관절 JSON 저장**은 해당 영상의 모든 분석 프레임과 원본 표시 타임스탬프, 이미지·월드 관절 목록을 저장합니다.
+
+FFprobe가 첫 영상 스트림의 표시 순서와 타임스탬프를 읽습니다. FFmpeg는 같은 스트림에서 프레임 보간과 삭제 없이 RGBA를 파이프로 전송합니다. MediaPipe에 전달할 밀리초만 단조 증가로 조정하며, `PoseFrame`과 JSON에는 원래 초 단위 값을 보존합니다. 빈 관절 목록도 프레임 번호와 시간은 유지합니다. 원본 MP4의 회전 메타데이터와 추가 회전을 적용하고, 좌우 반전은 옵션을 따릅니다. 릴리스는 기존 엔진의 추정값입니다. [FFmpeg 옵션 문서](https://ffmpeg.org/ffmpeg.html) · [VideoPlayer 프레임 API](https://docs.unity.com/en-us/engine/6000.0/script-reference/unityengine/video/videoplayer/frame)
+
+### Windows 도구 설치 및 검증
+
+```powershell
+.\tools\install-ffmpeg.ps1
+.\tools\validate-video.ps1 -ClipA 'C:\videos\A.mp4' -ClipB 'C:\videos\B.mp4' -BuildWindows
+dotnet test .\PitchAnalyzer.sln
+```
+
+설치 스크립트는 FFmpeg가 안내하는 Gyan Windows Essentials 9.1의 해시를 검증합니다. `UnityProject/FFmpeg`와 로컬 Windows 빌드의 `FFmpeg` 폴더에 FFmpeg·FFprobe와 배포 라이선스를 둡니다. 이미 설치된 실행 파일을 쓰려면 `PITCHANALYZER_FFMPEG_DIR` 또는 `PATH`를 사용할 수 있습니다. 모델과 플러그인의 로컬 설치는 이 검증에서 다시 내려받지 않습니다. [FFmpeg Windows 배포 안내](https://ffmpeg.org/download.html) · [Gyan 9.1 배포 및 라이선스](https://github.com/GyanD/codexffmpeg/releases/tag/9.1)
+
+Windows 실행 파일은 `BuildLogs/Windows/PitchAnalyzer.exe`에 생성됩니다. [개발 상태 및 실측](DevelopmentStatus.md)
+
+
+## 5단계 투구 측정과 보정
+
+- 영상별로 투구 손을 설정합니다. 슬로모션·영역·기준점·관절 보정은 **측정 도구 열기**에서 표시합니다. **슬로모션 배율**에는 알고 있는 배율만 넣습니다. 비어 있으면 영상 재생 시간으로 표시합니다. 카메라가 이동하거나 기울고 줌이 바뀌면 해당 카드의 경고를 켤 수 있습니다.
+- 비교를 한 번 실행한 뒤 프레임을 정지하거나 검토합니다. **점 도구 · 투수 영역**에서 모서리 두 점을 찍으면 현재 포즈를 다시 평가합니다. 해당 영역을 MediaPipe 입력으로 잘라 투수를 다시 선택하려면 **비교 분석 시작**을 누릅니다. 회전·반전 이후 보이는 영상에서 지정한 영역입니다.
+- **점 도구 · 기준 신장**은 현재 프레임에서 정수리와 지면을 차례로 클릭합니다. **점 도구 · 관절 수정**은 목록에서 관절을 골라 해당 프레임에서 유효 위치를 직접 찍습니다. 프레임 지정·자동값 복원 및 이 보정 작업은 저장된 관절로 비교표를 재계산합니다.
+- 비교표에 릴리스 추정 팔 각도를 추가했습니다. **측정 상세 및 실패 이유**에서 시간·정규화 기준, 자동·수동 프레임 및 주요 측정의 필터 전후 값을 확인합니다.
+- **보정 좌표 JSON 저장**은 보간·수동 관절을 별도 파일로 저장합니다. 기존 파일을 선택하면 저장을 거부합니다. **관절 JSON 저장**에는 원본 관절과 원본 PTS가 남습니다.
+
+실제 투구 기준 라벨과 분리 평가 방법은 [AnalysisAlgorithm.md](AnalysisAlgorithm.md)에 있습니다.

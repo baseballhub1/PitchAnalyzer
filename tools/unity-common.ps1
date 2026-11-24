@@ -44,10 +44,11 @@ function Assert-UnityProjectClosed {
 }
 
 function Invoke-UnityBatch {
-    param([string]$Executable, [string]$Arguments, [string]$LogName, [int]$TimeoutSeconds = 300)
+    param([string]$Executable, [string]$Arguments, [string]$LogName, [int]$TimeoutSeconds = 300, [switch]$Graphics)
     [void][IO.Directory]::CreateDirectory($unityLogs)
     $logPath = Join-Path $unityLogs "$LogName-$([DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss-fff')).log"
-    $process = Start-Process -FilePath $Executable -ArgumentList "-batchmode -nographics $Arguments -logFile `"$logPath`"" -PassThru -WindowStyle Hidden
+    $graphicsFlag = if ($Graphics) { "" } else { "-nographics" }
+    $process = Start-Process -FilePath $Executable -ArgumentList "-batchmode $graphicsFlag $Arguments -logFile `"$logPath`"" -PassThru -WindowStyle Hidden
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
         if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
         throw "Unity batch timed out. Log: $logPath"

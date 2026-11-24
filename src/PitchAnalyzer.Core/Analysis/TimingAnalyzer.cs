@@ -50,9 +50,9 @@ namespace PitchAnalyzer.Core.Analysis
             return dt > 0 && dt <= settings.MaxTrackingGapSeconds ? dt : null;
         }
 
-        internal static MeasurementResult Duration(double? from, double? to) =>
+        internal static MeasurementResult Duration(double? from, double? to, int? frameNumber = null, double? confidence = null) =>
             from.HasValue && to.HasValue && to >= from
-                ? new MeasurementResult(to.Value - from.Value, "s")
+                ? new MeasurementResult(to.Value - from.Value, "s", frameNumber, confidence, timestamp: to)
                 : new MeasurementResult("s", "Valid event timestamps required.");
     }
 }

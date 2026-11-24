@@ -40,7 +40,8 @@ namespace PitchAnalyzer.Unity.Pose
 
         public static void Save(string path, PoseVideo video, bool syntheticTimestamps)
         {
-            var text = new StringBuilder();
+            var text = new StringBuilder(8192);
+            using var output = new StreamWriter(path, false, new UTF8Encoding(false));
             var m = video.Metadata;
             text.Append("{\"source\":2,\"syntheticTimestamps\":").Append(syntheticTimestamps ? "true" : "false")
                 .Append(",\"metadata\":{\"width\":").Append(m.Width).Append(",\"height\":").Append(m.Height)
@@ -51,6 +52,8 @@ namespace PitchAnalyzer.Unity.Pose
             for (int i = 0; i < video.Frames.Count; i++)
             {
                 if (i > 0) text.Append(',');
+                output.Write(text.ToString());
+                text.Clear();
                 var frame = video.Frames[i];
                 text.Append("{\"frameNumber\":").Append(frame.FrameNumber)
                     .Append(",\"timestampSeconds\":").Append(Number(frame.TimestampSeconds))
@@ -60,7 +63,7 @@ namespace PitchAnalyzer.Unity.Pose
                 AppendPoints(text, frame.WorldLandmarks);
                 text.Append('}');
             }
-            File.WriteAllText(path, text.Append("]}").ToString(), new UTF8Encoding(false));
+            output.Write(text.Append("]}").ToString());
         }
 
         private static void AppendPoints(StringBuilder text, IReadOnlyList<PoseLandmark> points)

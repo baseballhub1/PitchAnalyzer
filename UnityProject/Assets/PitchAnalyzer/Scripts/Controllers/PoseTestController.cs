@@ -32,6 +32,7 @@ namespace PitchAnalyzer.Unity.Pose
         private void OnDestroy()
         {
             pending?.Cancel();
+            overlay.Dispose();
             if (preview) Destroy(preview);
             if (skin) Destroy(skin);
         }
@@ -43,29 +44,33 @@ namespace PitchAnalyzer.Unity.Pose
                 skin = Instantiate(GUI.skin);
                 var font = Resources.Load<Font>("Fonts/NotoSansCJKkr-Regular");
                 if (font) skin.font = font;
+                skin.label.wordWrap = true;
             }
             var original = GUI.skin;
             GUI.skin = skin;
             GUILayout.BeginArea(new Rect(12, 12, Mathf.Max(1, Screen.width - 24), Mathf.Max(1, Screen.height - 24)), GUI.skin.box);
-            scroll = GUILayout.BeginScrollView(scroll);
+            float width = Mathf.Max(1, Screen.width - 58);
+            bool compact = width < 580;
+            scroll = GUILayout.BeginScrollView(scroll, false, true);
+            GUILayout.BeginVertical(GUILayout.Width(width));
             GUILayout.Label("Pitch Analyzer · MediaPipe 검증");
             GUILayout.Label("한 사람을 추적합니다. 투수가 여러 사람과 겹치면 입력 구도를 확인하세요.");
             using (new DisabledControls(pending != null))
             {
-                GUILayout.BeginHorizontal();
+                if (!compact) GUILayout.BeginHorizontal();
                 if (GUILayout.Button("이미지 선택")) Pick(false, false);
                 if (GUILayout.Button("연속 이미지 폴더")) Pick(true, false);
                 if (GUILayout.Button("시간 정보 JSON")) Pick(true, true);
-                GUILayout.EndHorizontal();
-                input = GUILayout.TextField(input);
+                if (!compact) GUILayout.EndHorizontal();
+                input = GUILayout.TextField(input, GUILayout.MaxWidth(width));
                 settings.Mode = (PoseMode)GUILayout.Toolbar((int)settings.Mode, new[] { "IMAGE", "VIDEO" });
                 settings.Model = (PoseModel)GUILayout.Toolbar((int)settings.Model, new[] { "Full", "Lite", "Heavy" });
-                GUILayout.BeginHorizontal();
+                if (!compact) GUILayout.BeginHorizontal();
                 int hand = settings.ThrowingHand == ThrowingHand.Left ? 1 : 0;
                 settings.ThrowingHand = GUILayout.Toolbar(hand, new[] { "우투수", "좌투수" }) == 1 ? ThrowingHand.Left : ThrowingHand.Right;
                 settings.Rotation = 90 * GUILayout.Toolbar(settings.Rotation / 90, new[] { "0°", "90°", "180°", "270°" });
                 settings.Mirror = GUILayout.Toggle(settings.Mirror, "좌우 반전");
-                GUILayout.EndHorizontal();
+                if (!compact) GUILayout.EndHorizontal();
                 if (settings.Mode == PoseMode.Video)
                 {
                     GUILayout.Label("폴더 입력용 테스트 FPS · JSON의 프레임 시간은 그대로 사용");
@@ -104,6 +109,7 @@ namespace PitchAnalyzer.Unity.Pose
             using (new DisabledControls(pending != null || video == null))
                 if (GUILayout.Button("JSON 저장")) Save();
 
+            GUILayout.EndVertical();
             GUILayout.EndScrollView();
             GUILayout.EndArea();
             GUI.skin = original;

@@ -1,8 +1,10 @@
+using System;
+using System.Runtime.InteropServices;
 using UnityEngine.Profiling;
 
 namespace PitchAnalyzer.Unity.Pose
 {
-    internal sealed class PosePerformanceMonitor
+    public sealed class PosePerformanceMonitor
     {
         private double totalMs;
         private long initialMemory;
@@ -37,11 +39,35 @@ namespace PitchAnalyzer.Unity.Pose
         private static long ReadWorkingSet()
         {
 #if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
-            using var process = System.Diagnostics.Process.GetCurrentProcess();
-            return process.WorkingSet64;
+            return ReadWindowsWorkingSet();
 #else
             return 0;
 #endif
         }
+#if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
+        // Mono can return zero from Process.WorkingSet64 on Windows.
+        private static long ReadWindowsWorkingSet()
+        {
+            var counters = new ProcessMemoryCounters { Size = (uint)Marshal.SizeOf<ProcessMemoryCounters>() };
+            return GetProcessMemoryInfo(GetCurrentProcess(), ref counters, counters.Size)
+                ? (long)counters.WorkingSet.ToUInt64() : 0;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct ProcessMemoryCounters
+        {
+            public uint Size, PageFaultCount;
+            public UIntPtr PeakWorkingSet, WorkingSet;
+            public UIntPtr QuotaPeakPagedPool, QuotaPagedPool, QuotaPeakNonPagedPool, QuotaNonPagedPool;
+            public UIntPtr PagefileUsage, PeakPagefileUsage;
+        }
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetCurrentProcess();
+
+        [DllImport("psapi.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetProcessMemoryInfo(IntPtr process, ref ProcessMemoryCounters counters, uint size);
+#endif
     }
 }

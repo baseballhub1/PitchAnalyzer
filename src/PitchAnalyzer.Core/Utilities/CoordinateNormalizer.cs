@@ -10,6 +10,9 @@ namespace PitchAnalyzer.Core.Utilities
         public Frame(int number, double? time) { Number = number; Time = time; }
         public int Number { get; }
         public double? Time { get; }
+        public bool Rejected { get; set; }
+        public HashSet<LandmarkType> Manual { get; } = new HashSet<LandmarkType>();
+        public HashSet<LandmarkType> Interpolated { get; } = new HashSet<LandmarkType>();
         public Dictionary<LandmarkType, Point> Points { get; } = new Dictionary<LandmarkType, Point>();
     }
 
@@ -42,7 +45,27 @@ namespace PitchAnalyzer.Core.Utilities
                 if (!output.Points.TryGetValue(p.Type, out var previous) || point.Confidence > previous.Confidence)
                     output.Points[p.Type] = point;
             }
+            foreach (var correction in m.JointCorrections)
+            {
+                if (correction.Key.frame != input.FrameNumber) continue;
+                var (x, y) = correction.Value;
+                if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) continue;
+                output.Points[correction.Key.joint] = Normalize(x, y, m, 1);
+                output.Manual.Add(correction.Key.joint);
+            }
             return output;
+        }
+
+        internal static Point Normalize(double x, double y, VideoMetadata m, double confidence)
+        {
+            (x, y) = m.ClockwiseRotationToUprightDegrees switch
+            {
+                90 => (1 - y, x), 180 => (1 - x, 1 - y), 270 => (y, 1 - x), _ => (x, y)
+            };
+            if (m.HorizontallyMirroredAfterRotation) x = 1 - x;
+            double aspect = m.ClockwiseRotationToUprightDegrees % 180 == 0
+                ? (double)m.Width / m.Height : (double)m.Height / m.Width;
+            return new Point(x * aspect, y, confidence);
         }
     }
 }

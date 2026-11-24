@@ -23,7 +23,7 @@ public sealed class AnalysisTests
         Assert.Equal(PoseDataSource.Synthetic, analysis.Source);
         Assert.Equal(hand, video.Metadata.ThrowingHand);
         Assert.Equal(new int?[] { 3, 6, 12, 16, 17, end },
-            Enum.GetValues<PitchingPhase>().Select(p => analysis.Raw.Events[p].FrameNumber).ToArray());
+            Enum.GetValues<PitchingPhase>().Where(p => p <= PitchingPhase.End).Select(p => analysis.Raw.Events[p].FrameNumber).ToArray());
         Assert.All(analysis.Raw.Events.Values, e => Assert.True(e.Success, e.FailureReason));
         Assert.True(analysis.Raw.Events[PitchingPhase.EstimatedRelease].IsEstimate);
     }

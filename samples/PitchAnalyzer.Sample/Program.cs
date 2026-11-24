@@ -5,6 +5,9 @@ using PitchAnalyzer.Core.Models;
 using PitchAnalyzer.Sample;
 using Engine = PitchAnalyzer.Core.Analysis.PitchAnalyzer;
 
+if (args is ["--evaluate", var manifest, var split])
+    return await GroundTruthEvaluation.Run(manifest, split);
+
 if (args.Length is not (0 or 2))
 {
     Console.Error.WriteLine("Usage: PitchAnalyzer.Sample [video_a_landmarks.json video_b_landmarks.json]");

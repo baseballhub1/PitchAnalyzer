@@ -50,8 +50,9 @@ namespace PitchAnalyzer.Core.Analysis
                     new MeasurementResult("%", "Standing reference or arm landmarks unavailable."));
             Point offset = wrist - shoulder;
             double confidence = Math.Min(reference.Confidence, offset.Confidence);
-            return (new MeasurementResult(offset.X / reference.Height * 100, "%", frame.Number, confidence),
-                new MeasurementResult(-offset.Y / reference.Height * 100, "%", frame.Number, confidence));
+            bool manual = frame.Manual.Contains(joints.Wrist) || frame.Manual.Contains(joints.Shoulder);
+            return (new MeasurementResult(offset.X / reference.Height * 100, "%", frame.Number, confidence, frame.Time, reference.Basis, manual),
+                new MeasurementResult(-offset.Y / reference.Height * 100, "%", frame.Number, confidence, frame.Time, reference.Basis, manual));
         }
     }
 }

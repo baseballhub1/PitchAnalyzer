@@ -14,6 +14,7 @@ namespace PitchAnalyzer.Unity.Pose
         public ThrowingHand ThrowingHand { get; set; } = ThrowingHand.Right;
         public int Rotation { get; set; }
         public bool Mirror { get; set; }
+        public (double left, double top, double right, double bottom)? AnalysisRegion { get; set; }
 
         internal void Validate()
         {

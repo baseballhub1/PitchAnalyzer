@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using PitchAnalyzer.Core.Models;
 using PitchAnalyzer.Core.Analysis;
 
 namespace PitchAnalyzer.Core.Utilities
@@ -14,8 +14,11 @@ namespace PitchAnalyzer.Core.Utilities
                 Frame center = raw[i];
                 var output = new Frame(center.Number, center.Time);
                 filtered[i] = output;
+                output.Rejected = center.Rejected;
+                output.Manual.UnionWith(center.Manual);
                 foreach (var landmark in center.Points)
                 {
+                    if (center.Manual.Contains(landmark.Key)) { output.Points.Add(landmark.Key, landmark.Value); continue; }
                     double x = landmark.Value.X, y = landmark.Value.Y, weightSum = 1;
                     double confidence = landmark.Value.Confidence;
                     for (int direction = -1; direction <= 1; direction += 2)
@@ -39,6 +42,41 @@ namespace PitchAnalyzer.Core.Utilities
                 }
             }
             return filtered;
+        }
+
+        internal static void FillShortGaps(Frame[] raw, Frame[] filtered, AnalysisSettings settings)
+        {
+            foreach (LandmarkType landmark in Enum.GetValues(typeof(LandmarkType)))
+            {
+                // Release is estimated only from observed wrist and elbow motion.
+                if (landmark == LandmarkType.LeftWrist || landmark == LandmarkType.RightWrist ||
+                    landmark == LandmarkType.LeftElbow || landmark == LandmarkType.RightElbow) continue;
+                int left = -1;
+                for (int i = 0; i < raw.Length; i++)
+                {
+                    var current = raw[i];
+                    if (current.Rejected || !current.Time.HasValue ||
+                        (i > 0 && !TimingAnalyzer.Step(raw, i, settings).HasValue)) left = -1;
+                    if (!current.Points.TryGetValue(landmark, out var b) || current.Rejected) continue;
+                    if (left >= 0 && i > left + 1 && i - left <= 3 &&
+                        current.Time - raw[left].Time <= settings.InterpolationSeconds)
+                    {
+                        var a = raw[left].Points[landmark];
+                        double span = (current.Time - raw[left].Time)!.Value;
+                        if ((a - b).Length <= .14 && !raw[left].Manual.Contains(landmark) && !current.Manual.Contains(landmark))
+                        {
+                            for (int j = left + 1; j < i; j++)
+                            {
+                                double t = (raw[j].Time - raw[left].Time)!.Value / span;
+                                filtered[j].Points[landmark] = new Point(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t,
+                                    Math.Min(a.Confidence, b.Confidence) * .8);
+                                filtered[j].Interpolated.Add(landmark);
+                            }
+                        }
+                    }
+                    left = i;
+                }
+            }
         }
     }
 }

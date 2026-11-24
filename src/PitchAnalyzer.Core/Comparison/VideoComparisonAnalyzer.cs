@@ -19,7 +19,9 @@ namespace PitchAnalyzer.Core.Comparison
             if (b == null) throw new ArgumentNullException(nameof(b));
             var valuesA = (useFilteredData ? a.Filtered : a.Raw).Values;
             var valuesB = (useFilteredData ? b.Filtered : b.Raw).Values;
-            var rows = Metrics.Select(metric => new ComparisonRow(metric, valuesA[metric], valuesB[metric])).ToArray();
+            var selected = a.Source == PoseDataSource.MediaPipe && b.Source == PoseDataSource.MediaPipe
+                ? Metrics.Concat(new[] { Metric.EstimatedReleaseArmAngle }) : Metrics;
+            var rows = selected.Select(metric => new ComparisonRow(metric, valuesA[metric], valuesB[metric])).ToArray();
             string? warning = string.IsNullOrWhiteSpace(a.CameraSetupId) || string.IsNullOrWhiteSpace(b.CameraSetupId) ||
                 !string.Equals(a.CameraSetupId, b.CameraSetupId, StringComparison.Ordinal)
                 ? "Camera setup differs or is unknown. Perspective and viewing angle may lower comparison confidence." : null;

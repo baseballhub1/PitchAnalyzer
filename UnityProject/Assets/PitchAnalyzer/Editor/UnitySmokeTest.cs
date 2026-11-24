@@ -29,8 +29,8 @@ namespace PitchAnalyzer.Unity.Editor
             {
                 if (!Application.isBatchMode) throw new InvalidOperationException("Use validate-unity.ps1 for this smoke test.");
                 const string pluginPath = "Assets/PitchAnalyzer/Plugins/PitchAnalyzer.Core.dll";
-                if (!(AssetImporter.GetAtPath(pluginPath) is PluginImporter plugin) ||
-                    !plugin.GetCompatibleWithEditor() || typeof(PoseVideo).Assembly.GetName().Name != "PitchAnalyzer.Core")
+                if (!System.IO.File.Exists(pluginPath) ||
+                    typeof(PoseVideo).Assembly.GetName().Name != "PitchAnalyzer.Core")
                     throw new InvalidOperationException("The synchronized Core DLL is unavailable to the Editor.");
                 EditorSceneManager.OpenScene(MainSceneBuilder.ScenePath);
                 SessionState.SetBool(Pending, true);

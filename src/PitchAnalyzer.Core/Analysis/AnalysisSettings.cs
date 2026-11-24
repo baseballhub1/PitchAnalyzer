@@ -3,6 +3,10 @@ namespace PitchAnalyzer.Core.Analysis
     public sealed class AnalysisSettings
     {
         public double MinConfidence { get; set; } = .5;
+        public double InterpolationSeconds { get; set; } = .09;
+        public double MaximumTorsoShiftPerSecond { get; set; } = 3;
+        public double MaximumTorsoScaleRatio { get; set; } = 1.55;
+        public double MinimumStartMotionSeconds { get; set; } = .045;
         public double MaxTrackingGapSeconds { get; set; } = .15;
         public double SmoothingRadiusSeconds { get; set; } = .035;
         public double StartLift { get; set; } = .025;

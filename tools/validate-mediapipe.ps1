@@ -1,4 +1,4 @@
-param([string]$UnityExe, [string]$DotNetExe, [string]$PoseImage, [string]$PoseSequence)
+param([string]$UnityExe, [string]$DotNetExe, [string]$PoseImage, [string]$PoseSequence, [switch]$BuildWindows)
 . (Join-Path $PSScriptRoot 'unity-common.ps1')
 
 $editor = Resolve-UnityEditor $UnityExe
@@ -21,6 +21,7 @@ try {
     $log = Invoke-UnityBatch -Executable $editor -Arguments "-buildTarget Win64 -projectPath `"$unityProject`" -executeMethod PitchAnalyzer.Unity.Pose.MediaPipeBatchTest.Run" -LogName 'mediapipe-test' -TimeoutSeconds 240
     if (-not (Select-String -LiteralPath $log -Pattern 'PITCH_ANALYZER_MEDIAPIPE_BATCH_OK' -SimpleMatch -Quiet)) { throw "MediaPipe test did not complete: $log" }
     if ($PoseImage -and -not (Select-String -LiteralPath $log -Pattern 'PITCH_ANALYZER_MEDIAPIPE_REAL_IMAGE_OK' -SimpleMatch -Quiet)) { throw "Image test result missing: $log" }
+    if ($PoseSequence -and -not (Select-String -LiteralPath $log -Pattern 'PITCH_ANALYZER_MEDIAPIPE_REAL_SEQUENCE_OK' -SimpleMatch -Quiet)) { throw "Video test result missing: $log" }
 }
 finally {
     $env:PITCHANALYZER_TEST_POSE_IMAGE = $oldImage
@@ -28,3 +29,9 @@ finally {
 }
 Write-Host 'MediaPipe Play Mode verification completed.'
 
+
+if ($BuildWindows) {
+    Assert-UnityProjectClosed
+    $log = Invoke-UnityBatch -Executable $editor -Arguments "-quit -buildTarget Win64 -projectPath `"$unityProject`" -executeMethod PitchAnalyzer.Unity.Pose.MediaPipeTestSceneBuilder.BuildWindows" -LogName 'mediapipe-win64'
+    if (-not (Select-String -LiteralPath $log -Pattern 'PITCH_ANALYZER_WIN64_BUILD_OK' -SimpleMatch -Quiet)) { throw "Windows build result missing: $log" }
+}

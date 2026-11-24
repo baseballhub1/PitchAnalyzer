@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -60,7 +61,14 @@ namespace PitchAnalyzer.Unity.Pose
                         new[] { new PoseImageFile(real, 0, 0) }, models, null).LoadAsync("image", token);
                     if (realVideo.Frames[0].ImageLandmarks.Count != 33 || realVideo.Frames[0].WorldLandmarks.Count != 33)
                         throw new InvalidOperationException("Expected 33 image and world landmarks from the supplied image.");
+                    var frame = realVideo.Frames[0];
+                    if (realVideo.Source != PitchAnalyzer.Core.Models.PoseDataSource.MediaPipe ||
+                        !frame.ImageLandmarks.Select(p => p.Number).SequenceEqual(Enumerable.Range(0, 33)) ||
+                        !frame.ImageLandmarks.Any(p => p.Visibility >= settings.Confidence) ||
+                        !frame.ImageLandmarks.Any(p => p.Presence >= settings.Confidence))
+                        throw new InvalidOperationException("IMAGE lost the MediaPipe source, landmark IDs or confidence scores.");
                     _ = new Engine().Analyze(realVideo);
+                    Debug.Log($"PITCH_ANALYZER_MEDIAPIPE_LANDMARKS image=33 world=33 visibility={frame.ImageLandmarks[0].Visibility:F3} presence={frame.ImageLandmarks[0].Presence:F3}");
                     Debug.Log("PITCH_ANALYZER_MEDIAPIPE_REAL_IMAGE_OK");
                 }
 
@@ -85,6 +93,10 @@ namespace PitchAnalyzer.Unity.Pose
                             Math.Abs(p.X - first.X) + Math.Abs(p.Y - first.Y)).Any(delta => delta > .002)))
                         throw new InvalidOperationException("Supply at least two distinct frames with detected pose movement.");
                     Debug.Log("PITCH_ANALYZER_MEDIAPIPE_REAL_SEQUENCE_OK");
+                    var benchmark = Enumerable.Range(0, 20).Select(i =>
+                        new PoseImageFile(frames[i % frames.Length].Path, i, i / 30.0)).ToArray();
+                    foreach (var model in new[] { PoseModel.Full, PoseModel.Lite })
+                        await MeasureVideo(model, benchmark, models, token);
                 }
                 _ = new Engine().Analyze(a);
                 await CheckCancellation(settings, frames, models);
@@ -100,6 +112,23 @@ namespace PitchAnalyzer.Unity.Pose
                 SessionState.SetBool(Pending, false);
                 EditorApplication.Exit(exit);
             }
+        }
+
+        private static async Task MeasureVideo(PoseModel model, PoseImageFile[] frames,
+            MediaPipeModelLoader models, CancellationToken token)
+        {
+            var performance = new PosePerformanceMonitor();
+            performance.Reset();
+            var settings = new MediaPipeConfiguration { Mode = PoseMode.Video, Model = model };
+            var provider = new MediaPipePoseProvider(settings, frames, models, null,
+                detected: (_, startup, inference) => performance.Record(startup, inference));
+            var video = await provider.LoadAsync("benchmark", token);
+            if (performance.Frames != frames.Length || !video.Frames.Any(f => f.ImageLandmarks.Count == 33))
+                throw new InvalidOperationException($"The {model} benchmark lost input frames or failed to detect a pose.");
+            performance.Finish();
+            const double mib = 1048576;
+            Debug.Log(FormattableString.Invariant(
+                $"PITCH_ANALYZER_MEDIAPIPE_PERF {model} frames={performance.Frames} init_ms={performance.InitializerMs:F1} mean_ms={performance.MeanMs:F1} fps={performance.InferenceFps:F1} unity_mib={performance.UnityMemory / mib:F1} unity_delta_mib={performance.UnityMemoryDelta / mib:F1} working_set_mib={performance.WorkingSet / mib:F1} working_set_delta_mib={performance.WorkingSetDelta / mib:F1}"));
         }
 
         private static async Task CheckCancellation(MediaPipeConfiguration settings, PoseImageFile[] frames, MediaPipeModelLoader models)

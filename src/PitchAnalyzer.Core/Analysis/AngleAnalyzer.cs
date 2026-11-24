@@ -9,8 +9,23 @@ namespace PitchAnalyzer.Core.Analysis
         {
             if (frame != null && frame.Points.TryGetValue(first, out var a) &&
                 frame.Points.TryGetValue(vertex, out var b) && frame.Points.TryGetValue(last, out var c))
-                return Measure(frame, a - b, c - b);
+                return Measure(frame, a - b, c - b).At(frame.Time,
+                    frame.Manual.Contains(first) || frame.Manual.Contains(vertex) || frame.Manual.Contains(last));
             return new MeasurementResult("°", "Joint landmarks unavailable.");
+        }
+
+        internal static MeasurementResult Arm(Frame? frame, PitchJoints joints)
+        {
+            if (frame != null && frame.Points.TryGetValue(joints.Shoulder, out var shoulder) &&
+                frame.Points.TryGetValue(joints.Wrist, out var wrist))
+            {
+                var direction = wrist - shoulder;
+                if (direction.Length > 1e-9)
+                    return new MeasurementResult(System.Math.Atan2(-direction.Y, System.Math.Abs(direction.X)) * 180 / System.Math.PI,
+                        "°", frame.Number, direction.Confidence, frame.Time,
+                        manual: frame.Manual.Contains(joints.Shoulder) || frame.Manual.Contains(joints.Wrist));
+            }
+            return new MeasurementResult("°", "Shoulder or wrist unavailable.");
         }
 
         internal static MeasurementResult Torso(Frame? frame)

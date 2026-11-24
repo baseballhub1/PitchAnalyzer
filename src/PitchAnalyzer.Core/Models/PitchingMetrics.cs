@@ -9,7 +9,9 @@ namespace PitchAnalyzer.Core.Models
         TimeToMaxAnkleHeight, TimeToMaxKneeHeight, EstimatedReleaseFrame, EstimatedReleaseTime,
         EstimatedReleaseHeight, EstimatedReleaseWristOffsetX, EstimatedReleaseWristOffsetY,
         EstimatedReleaseElbowAngle, EstimatedReleaseTorsoTilt, ProjectedStride,
-        RelativeStride, PeakLegLiftKneeAngle
+        RelativeStride, PeakLegLiftKneeAngle,
+        EstimatedReleaseArmAngle, FootPlantKneeAngle, ReleaseToEnd, ReleaseImageX, ReleaseImageY,
+        ReleasePelvisOffsetX, ReleaseShoulderCenterOffsetX, ReleaseShoulderCenterOffsetY
     }
 
     public sealed class PitchingMetrics
@@ -23,16 +25,33 @@ namespace PitchAnalyzer.Core.Models
         public IReadOnlyDictionary<Metric, MeasurementResult> Values { get; }
     }
 
+    public sealed class PointCorrection
+    {
+        internal PointCorrection(int frame, LandmarkType joint, double x, double y, bool interpolated)
+        { FrameNumber = frame; Joint = joint; X = x; Y = y; IsInterpolated = interpolated; }
+
+        public int FrameNumber { get; }
+        public LandmarkType Joint { get; }
+        // Coordinates are normalized to the upright, mirrored comparison image.
+        public double X { get; }
+        public double Y { get; }
+        public bool IsInterpolated { get; }
+    }
+
     public sealed class PitchAnalysis
     {
         internal PitchAnalysis(PoseDataSource source, string? cameraSetupId, PitchingMetrics raw,
-            PitchingMetrics filtered, IReadOnlyList<string> diagnostics)
+            PitchingMetrics filtered, IReadOnlyList<string> diagnostics, IReadOnlyList<(int frame, LandmarkType joint)>? interpolated = null,
+            IReadOnlyList<PointCorrection>? corrections = null, string? timingBasis = null)
         {
             Source = source;
             CameraSetupId = cameraSetupId;
             Raw = raw;
             Filtered = filtered;
             Diagnostics = diagnostics;
+            Interpolated = interpolated ?? System.Array.Empty<(int, LandmarkType)>();
+            Corrections = corrections ?? System.Array.Empty<PointCorrection>();
+            TimingBasis = timingBasis;
         }
 
         public PoseDataSource Source { get; }
@@ -40,5 +59,8 @@ namespace PitchAnalyzer.Core.Models
         public PitchingMetrics Raw { get; }
         public PitchingMetrics Filtered { get; }
         public IReadOnlyList<string> Diagnostics { get; }
+        public IReadOnlyList<(int frame, LandmarkType joint)> Interpolated { get; }
+        public IReadOnlyList<PointCorrection> Corrections { get; }
+        public string? TimingBasis { get; }
     }
 }

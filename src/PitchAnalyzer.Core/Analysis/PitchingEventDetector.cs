@@ -16,24 +16,25 @@ namespace PitchAnalyzer.Core.Analysis
         { this.frames = frames; this.joints = joints; this.settings = settings; }
 
         internal Dictionary<PitchingPhase, PitchingEvent> Detect(Frame? reference,
-            IReadOnlyDictionary<PitchingPhase, int>? manualFrames)
+            IReadOnlyDictionary<PitchingPhase, int>? manualFrames, bool mediaPipe)
         {
             var events = new Dictionary<PitchingPhase, PitchingEvent>();
             int last = -1;
             double? lastTime = null;
             bool hasBaseline = reference != null && reference.Points.ContainsKey(joints.FrontAnkle);
             Point baseline = hasBaseline ? reference!.Points[joints.FrontAnkle] : default;
-            Frame? start = Select(PitchingPhase.Start, hasBaseline ? Start(reference!, baseline) : default,
+            var search = new MediaPipeEventSearch(frames, joints, settings);
+            Frame? start = Select(PitchingPhase.Start, mediaPipe ? search.Start(reference) : hasBaseline ? Start(reference!, baseline) : default,
                 "Standing ankle reference or initial lift unavailable.");
-            Frame? peak = Select(PitchingPhase.PeakLegLift, start != null && hasBaseline ? Peak(start, baseline) : default,
+            Frame? peak = Select(PitchingPhase.PeakLegLift, mediaPipe ? search.Peak(start, reference) : start != null && hasBaseline ? Peak(start, baseline) : default,
                 "No qualifying peak after start.");
-            Frame? plant = Select(PitchingPhase.FootPlant, peak != null && hasBaseline ? Plant(peak, baseline) : default,
+            Frame? plant = Select(PitchingPhase.FootPlant, mediaPipe ? search.Plant(peak ?? start) : peak != null && hasBaseline ? Plant(peak, baseline) : default,
                 "No stable, separated front ankle near its standing level.");
-            Frame? release = Select(PitchingPhase.EstimatedRelease, plant != null ? ReleasePointAnalyzer.Find(frames, plant, joints, settings) : default,
+            Frame? release = Select(PitchingPhase.EstimatedRelease, mediaPipe ? search.Release(plant, start) : plant != null ? ReleasePointAnalyzer.Find(frames, plant, joints, settings) : default,
                 "No qualifying wrist motion and elbow extension after foot plant.");
             Frame? follow = Select(PitchingPhase.FollowThrough, release != null ? Follow(release) : default,
                 "No qualifying wrist drop after estimated release.");
-            Select(PitchingPhase.End, follow != null ? End(follow) : default, "No sustained ankle and wrist stability after follow-through.");
+            Select(PitchingPhase.End, follow != null ? End(follow, mediaPipe) : default, "No sustained ankle and wrist stability after follow-through.");
             return events;
 
             Frame? Select(PitchingPhase phase, (Frame? frame, double? confidence) candidate, string reason)
@@ -47,13 +48,13 @@ namespace PitchAnalyzer.Core.Analysis
                     reason = "Manual frame does not exist.";
                 }
 
-                if (frame != null && (frame.Number <= last || (lastTime.HasValue && frame.Time <= lastTime)))
+                if (frame != null && (frame.Number <= last || (lastTime.HasValue && frame.Time.HasValue && frame.Time <= lastTime)))
                 {
                     frame = null;
                     reason = "Frame violates pitching phase order.";
                 }
                 if (!manual && frame != null && manualFrames != null &&
-                    manualFrames.Any(entry => (int)entry.Key > (int)phase && entry.Value <= frame.Number &&
+                    manualFrames.Any(entry => (int)entry.Key > (int)phase && entry.Key <= PitchingPhase.End && entry.Value <= frame.Number &&
                         Array.Exists(frames, f => f.Number == entry.Value)))
                 {
                     frame = null;
@@ -133,7 +134,7 @@ namespace PitchAnalyzer.Core.Analysis
             return (null, null);
         }
 
-        private (Frame?, double?) End(Frame follow)
+        private (Frame?, double?) End(Frame follow, bool mediaPipe)
         {
             double still = 0;
             double confidence = 1;
@@ -142,7 +143,7 @@ namespace PitchAnalyzer.Core.Analysis
                 if (frames[i - 1].Number < follow.Number) continue;
                 double? dt = TimingAnalyzer.Step(frames, i, settings);
                 if (dt.HasValue && Slow(joints.FrontAnkle, i, dt.Value, out var ankle) &&
-                    Slow(joints.Wrist, i, dt.Value, out var wrist))
+                    Slow(joints.Wrist, i, dt.Value, out var wrist) && (!mediaPipe || UpperBodySettled(i, dt.Value)))
                 {
                     still += dt.Value;
                     confidence = Math.Min(confidence, Math.Min(ankle, wrist));
@@ -151,6 +152,13 @@ namespace PitchAnalyzer.Core.Analysis
                 else { still = 0; confidence = 1; }
             }
             return (null, null);
+        }
+
+        private bool UpperBodySettled(int i, double dt)
+        {
+            return PoseContinuity.Pair(frames[i - 1], LandmarkType.LeftShoulder, LandmarkType.RightShoulder, out var before) &&
+                PoseContinuity.Pair(frames[i], LandmarkType.LeftShoulder, LandmarkType.RightShoulder, out var after) &&
+                (after - before).Length / dt <= settings.EndMaximumSpeed;
         }
 
         private bool Slow(LandmarkType joint, int i, double dt, out double confidence)

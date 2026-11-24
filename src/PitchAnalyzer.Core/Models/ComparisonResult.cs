@@ -9,9 +9,10 @@ namespace PitchAnalyzer.Core.Models
             Metric = metric;
             A = a;
             B = b;
-            Difference = a.Success && b.Success
+            bool comparable = a.Unit == b.Unit && a.Basis == b.Basis;
+            Difference = a.Success && b.Success && comparable
                 ? new MeasurementResult(b.Value!.Value - a.Value!.Value, a.Unit == "%" ? "%p" : a.Unit)
-                : new MeasurementResult(a.Unit == "%" ? "%p" : a.Unit, "A or B measurement unavailable.");
+                : new MeasurementResult(a.Unit == "%" ? "%p" : a.Unit, !a.Success || !b.Success ? "A or B measurement unavailable." : "Normalization or timing basis differs.");
         }
 
         public Metric Metric { get; }

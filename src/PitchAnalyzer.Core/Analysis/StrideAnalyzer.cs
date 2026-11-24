@@ -16,8 +16,9 @@ namespace PitchAnalyzer.Core.Analysis
             Point displacement = a - b;
             return (new MeasurementResult(displacement.Length, "image heights", frame.Number, displacement.Confidence),
                 reference == null ? new MeasurementResult("%", "Standing reference unavailable.") :
-                new MeasurementResult(displacement.Length / reference.Height * 100, "%", frame.Number,
-                    Math.Min(reference.Confidence, displacement.Confidence)));
+                new MeasurementResult(Math.Abs(displacement.X) / reference.Height * 100, "%", frame.Number,
+                    Math.Min(reference.Confidence, displacement.Confidence), frame.Time, reference.Basis,
+                    frame.Manual.Contains(joints.FrontAnkle) || frame.Manual.Contains(joints.RearAnkle)));
         }
     }
 }
