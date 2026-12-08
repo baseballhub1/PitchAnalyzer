@@ -451,6 +451,7 @@ namespace PitchAnalyzer.Unity
             var metadata = video?.Metadata;
             overlay.Show(lastFrame >= 0 ? video.Frames[lastFrame] : null, metadata?.ClockwiseRotationToUprightDegrees ?? 0, Mirror);
             UpdateBallOverlay();
+            UpdateDashboardAngles();
             if (hasFrame)
             {
                 double seconds = lastFrame < 0 ? frameTime :

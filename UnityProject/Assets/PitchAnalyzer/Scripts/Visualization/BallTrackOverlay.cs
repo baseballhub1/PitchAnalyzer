@@ -12,6 +12,8 @@ namespace PitchAnalyzer.Unity
         private BallTrackDocument track;
         private int frame = -1, rotation;
         private bool mirror;
+        private bool showPosition = true, showTrail = true;
+        public void SetLayers(bool position, bool trail) { showPosition = position; showTrail = trail; SetVerticesDirty(); }
         public void Show(BallTrackDocument value, int number, int clockwise, bool reflected)
         {
             if (track == value && frame == number && rotation == clockwise && mirror == reflected) return;
@@ -32,12 +34,12 @@ namespace PitchAnalyzer.Unity
                 var area = rectTransform.rect;
                 var current = new Vector2(area.xMin+oriented.x*area.width, area.yMax-oriented.y*area.height);
                 var color = point.observation == "Detected" ? Color.green : new Color(1, .6f, 0);
-                if (previous.HasValue && previousFrame+1 == point.frameNumber && point.timestampSeconds-previousTime <= .1)
+                if (showTrail && previous.HasValue && previousFrame+1 == point.frameNumber && point.timestampSeconds-previousTime <= .1)
                 {
                     var side = new Vector2(-(current-previous.Value).y, (current-previous.Value).x).normalized * 1.5f;
                     Quad(mesh, previous.Value-side, previous.Value+side, current+side, current-side, color);
                 }
-                if (point.frameNumber == frame)
+                if (showPosition && point.frameNumber == frame)
                     Quad(mesh, current+new Vector2(-5,-5), current+new Vector2(-5,5), current+new Vector2(5,5), current+new Vector2(5,-5), color);
                 previous = current; previousFrame = point.frameNumber; previousTime = point.timestampSeconds;
             }

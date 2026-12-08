@@ -1,5 +1,34 @@
 # Unity 검증 대기 목록
 
+## 8단계 대시보드 — Unity 관련 전부 미실행
+
+8단계 브랜치 `development/stage8-analysis-dashboard`를 사용합니다. 7단계 `8089a03`의 변경을 포함합니다. Unity **6000.0.85f2**, MediaPipeUnityPlugin **0.16.3**을 유지합니다. C# 테스트·Python·구문 검사·HTML 브라우저 성공은 Unity 컴파일/화면/Play Mode 성공을 뜻하지 않습니다.
+
+```powershell
+git switch development/stage8-analysis-dashboard
+git pull --ff-only
+powershell -ExecutionPolicy Bypass -File tools/validate-stage8.ps1
+# Unity가 설치된 PC에서만 기존 의존성·컴파일·스모크·Windows 검사
+powershell -ExecutionPolicy Bypass -File tools/validate-stage6.ps1 -PrepareVideoDependencies -BuildWindows
+```
+
+현재 환경에서는 Unity/Hub를 설치하지 않았습니다. `validate-stage8.ps1`은 Unity를 실행하지 않습니다. 기존 6단계 자동 스모크는 대시보드 전체 조작을 검증하지 않으므로 다음 수동 검증을 추가로 수행해야 합니다.
+
+1. Core DLL과 샘플 동기화 후 MainScene을 엽니다. 필요하면 `Pitch Analyzer > Stage 8 > Prepare Dashboard`를 실행하고 씬을 저장합니다. 이 Editor 스크립트는 기존 참조를 유지하고 DashboardUI만 중복 없이 추가합니다. 자동 시작 경로도 같은 컴포넌트를 사용해야 합니다.
+2. Core의 embedded HTML 리소스·DataContractJsonSerializer·LINQ·JSON 읽기가 Mono/선택한 Windows backend에서 동작하는지 전체 컴파일합니다. C# 9 구문 검사만 실행했으며 Unity API 해석은 아직 안 했습니다.
+3. 홈/업로드/비교/관절/공/리포트/기록/설정 메뉴, 선택 색상, 공 데이터 없을 때 비활성화, 기존 Stage 6/7 설정 재표시, 재진입 시 UI 중복·MissingReference 여부를 확인합니다.
+4. 기존 가상 A/B 분석에서 8개 카드/46개 행/6개 이벤트/22개 그래프를 `preview/dashboard.json` 및 C# 출력과 대조합니다. null은 측정 불가, 0은 실제 수치, 근거 점수는 확률이 아니어야 합니다. 단위·상태·실패 이유의 한국어 폰트/줄바꿈/스크롤을 점검합니다.
+5. 실제 동일 원본 A/B와 서로 다른 FPS/VFR/슬로모션을 사용해 원본·시작·레그킥·착지·릴리스·진행률 정렬을 확인합니다. 이벤트 누락 모드는 비활성화되어야 합니다. 진행률 B/A 속도비와 실제 시간 모드의 1:1 재생을 구분합니다. 정지 탐색은 기존 FFmpeg 원본 프레임과 대조합니다.
+6. 0.25/0.5/1/2배, 개별 재생/동시 재생·정지, 이전/다음 프레임, 이벤트 버튼, 재생 중 드리프트·끝 프레임·버퍼링·배속 미지원 코덱을 검사합니다. 비동기 FFmpeg 검사 중에는 잘못된 플레이어 위치를 재사용하지 않아야 합니다.
+7. 스켈레톤/공 현재 위치/공 궤적/현재 각도 독립 토글, 1–3배 확대와 clipping을 확인합니다. 90/180/270도·반전에서 모든 오버레이 정합성을 확인합니다. Unity 확대 가장자리/레이아웃은 미검증입니다.
+8. 각도/위치/구속/거리/검출 근거·비교 그래프의 축 라벨/범위/단위, null 구간 단절, 보간 점선/색상, 원본 프레임 provenance를 확인합니다. 긴 영상의 mesh/SVG 점 개수·성능·모바일 터치·해상도 변경은 추가 검증 대상입니다.
+9. 좌완/우완 릴리스 산점도와 카메라 미확인 경고를 확인합니다. 충분한 보정 없는 구속 그래프가 비어 있고 픽셀 속도를 km/h로 표시하지 않아야 합니다. 손목–공 거리는 SHA-256·시간·해상도가 확인된 동일 원본만 사용해야 합니다.
+10. 이름/메모/설정/보정/수동 수정 기록 저장·재시작 후 열기·재비교·미래 스키마 거부를 확인합니다. 기록을 열었을 때 이전 영상에 임의로 연결하지 않도록 이벤트/동기화 이동이 비활성화되어야 합니다. 원본 재연결은 동일 영상을 새로 분석합니다.
+11. Unity에서 HTML/CSV/JSON을 내보내고 일반 브라우저에서 HTML을 엽니다. 생성 날짜·조건·46개 항목·그래프·신뢰도·실패 사유를 대조하고 이름/메모/영상명/카메라 식별자가 공유본에서 제외되는지 확인합니다.
+12. Windows x64 빌드를 실제 실행하고 MP4·모델·FFmpeg·JSON·로컬 저장 권한을 검증합니다. Unity 모바일 슬롯 폭/메뉴/타이포그래피도 별도 기기에서 확인합니다.
+
+아래 Stage 6/7 대기 항목도 현재 8단계 checkout에서 계속 수행합니다. 이전 단계로 checkout을 되돌리지 않습니다.
+
 ## 7단계 공 추적·구속 추가 검증 — 전부 미실행
 
 7단계는 `development/stage7-ball-tracking`에서 개발했습니다. 현재 Unity/Hub를 설치하지 않았으며 아래 화면·API·빌드 검증은 수행하지 않았습니다. 아래의 6단계 대기 항목도 함께 확인해야 합니다. 과거 3~5단계의 Unity 실행 성공은 7단계 변경의 성공 기록이 아닙니다.
@@ -7,7 +36,7 @@
 ### 준비와 자동 검사
 
 ```powershell
-git switch development/stage7-ball-tracking
+git switch development/stage8-analysis-dashboard
 git pull --ff-only
 python -m venv .venv-stage7
 .venv-stage7/Scripts/python.exe -m pip install -r python/requirements.txt
@@ -73,7 +102,7 @@ $env:PYTHONPATH = "$PWD/python"
 집 PC에 Unity **6000.0.85f2**와 Windows Build Support, .NET 10 SDK를 준비합니다. MediaPipeUnityPlugin은 **0.16.3**을 유지합니다. 이 저장소는 Unity/Hub를 자동 설치하지 않습니다.
 
 ```powershell
-git switch development/stage7-ball-tracking
+git switch development/stage8-analysis-dashboard
 git pull --ff-only
 dotnet --list-sdks
 # 기존 로컬 패키지/모델/FFmpeg가 없다면 검증된 배포 자산도 내려받습니다.

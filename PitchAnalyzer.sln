@@ -8,12 +8,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PitchAnalyzer.Tests", "test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PitchAnalyzer.Sample", "samples\PitchAnalyzer.Sample\PitchAnalyzer.Sample.csproj", "{637F7048-A0A2-4DFB-972F-1A638E068E68}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PitchAnalyzer.Dashboard", "tools\PitchAnalyzer.Dashboard\PitchAnalyzer.Dashboard.csproj", "{C39ECBAA-16C8-491A-A184-0048994DEE25}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C39ECBAA-16C8-491A-A184-0048994DEE25}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C39ECBAA-16C8-491A-A184-0048994DEE25}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C39ECBAA-16C8-491A-A184-0048994DEE25}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C39ECBAA-16C8-491A-A184-0048994DEE25}.Release|Any CPU.Build.0 = Release|Any CPU
 		{637F7048-A0A2-4DFB-972F-1A638E068E68}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{637F7048-A0A2-4DFB-972F-1A638E068E68}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{637F7048-A0A2-4DFB-972F-1A638E068E68}.Release|Any CPU.ActiveCfg = Release|Any CPU

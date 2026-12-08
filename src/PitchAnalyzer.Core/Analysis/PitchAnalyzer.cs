@@ -60,6 +60,8 @@ namespace PitchAnalyzer.Core.Analysis
             {
                 analysis.RawAngles = Array.AsReadOnly(QualityAnalyzer.Angles(raw, joints));
                 analysis.FilteredAngles = Array.AsReadOnly(QualityAnalyzer.Angles(filtered, joints));
+                analysis.RawMotion = Array.AsReadOnly(QualityAnalyzer.Motion(raw, joints, standing, aspect));
+                analysis.FilteredMotion = Array.AsReadOnly(QualityAnalyzer.Motion(filtered, joints, standing, aspect));
             }
             QualityAnalyzer.Apply(analysis.Raw, raw, joints, metadata, settings);
             QualityAnalyzer.Apply(analysis.Filtered, filtered, joints, metadata, settings);

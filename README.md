@@ -1,5 +1,21 @@
 # PitchAnalyzer
 
+8단계는 7단계 최신 `8089a03`을 기반으로 **다크 테마 대시보드·22개 그래프·6가지 A/B 동기화·로컬 분석 기록·독립 HTML 리포트**를 추가합니다. 기존 자세 30개·공 16개 항목을 유지합니다. Unity/Hub를 설치하지 않고 개발했으며 Unity UI·빌드는 미검증입니다.
+
+- 바로 열기: [가상 데이터 HTML 미리보기](preview/dashboard.html) — 파일을 내려받아 브라우저에서 여세요. 인터넷/CDN이 필요 없습니다.
+- [8단계 결과 및 검증](docs/Stage8Report.md), [대시보드 설계](docs/DashboardDesign.md), [그래프·단위·누락 처리](docs/Visualization.md), [기록·리포트 실행](docs/AnalysisReport.md)
+
+```powershell
+dotnet run --project tools/PitchAnalyzer.Dashboard -- --port 5088
+# 브라우저: http://127.0.0.1:5088
+# 영상 업로드 메뉴에서 samples/video_a_landmarks.json과 video_b_landmarks.json 선택
+# 선택적 공 JSON: samples/ball_tracking_contract.json (별도 가상 표본)
+
+powershell -ExecutionPolicy Bypass -File tools/validate-stage8.ps1
+```
+
+현재 C# **112 통과 / 0 실패**, Python **27 통과 / 0 실패**입니다. 자세한 테스트 범위와 Unity 설치 후 작업은 보고서 및 [검증 대기 목록](docs/PendingUnityTests.md)에 기록합니다. 아래 7단계 실행 방법도 유지합니다.
+
 7단계는 기존 자세 분석 30개 지표에 **공 후보 추적과 조건부 구속 분석**을 추가합니다. Unity 없이 Python MP4→JSON/추적 MP4→C# 분석·A/B 비교를 실행할 수 있습니다. 기본 감지는 실험적 휴리스틱이며 실제 야구공 검출 모델/실제 영상 정확도는 미검증입니다. 거리·카메라·시간 근거가 없으면 실제 구속을 반환하지 않습니다.
 
 - [7단계 결과·테스트·실행](docs/Stage7Report.md)
@@ -13,7 +29,7 @@ python -m venv .venv-stage7
 powershell -ExecutionPolicy Bypass -File tools/validate-stage7.ps1
 ```
 
-별도 SDK 경로는 `-DotNetExe`, Python은 `-PythonExe`로 전달합니다. Unity/Hub는 설치하지 않습니다. 기존 .NET 테스트 60개를 유지하며 현재 C# 87개·Python 22개가 통과했습니다. Unity UI·빌드와 실제 투구 구속 검증은 남아 있습니다.
+별도 SDK 경로는 `-DotNetExe`, Python은 `-PythonExe`로 전달합니다. Unity/Hub는 설치하지 않습니다. 7단계 완료 당시 기존 .NET 테스트 60개를 유지하며 C# 87개·Python 22개가 통과했습니다. 8단계 최종 결과는 위 보고서를 참고하세요. Unity UI·빌드와 실제 투구 구속 검증은 남아 있습니다.
 
 두 투구의 프레임별 자세 좌표를 독립적으로 분석한 뒤 시간, 높이, 보폭, 각도를 비교하는 Unity 설치 전 C# 프로젝트입니다. 가상 JSON 두 개로 분석 흐름을 확인할 수 있게 구성했습니다.
 

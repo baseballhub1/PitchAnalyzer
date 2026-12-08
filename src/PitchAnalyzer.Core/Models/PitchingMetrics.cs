@@ -66,5 +66,7 @@ namespace PitchAnalyzer.Core.Models
         public IReadOnlyList<JointQuality> JointQuality { get; internal set; } = System.Array.Empty<JointQuality>();
         public IReadOnlyList<AngleSample> RawAngles { get; internal set; } = System.Array.Empty<AngleSample>();
         public IReadOnlyList<AngleSample> FilteredAngles { get; internal set; } = System.Array.Empty<AngleSample>();
+        public IReadOnlyList<MotionSample> RawMotion { get; internal set; } = System.Array.Empty<MotionSample>();
+        public IReadOnlyList<MotionSample> FilteredMotion { get; internal set; } = System.Array.Empty<MotionSample>();
     }
 }

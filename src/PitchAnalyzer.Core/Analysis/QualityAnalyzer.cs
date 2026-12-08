@@ -8,6 +8,16 @@ namespace PitchAnalyzer.Core.Analysis
 {
     internal static class QualityAnalyzer
     {
+        internal static MotionSample[] Motion(Frame[] frames, PitchJoints j, StandingReference? standing, double aspect) => frames.Select(f =>
+        {
+            string State(LandmarkType id) => !f.Points.ContainsKey(id) ? "Missing" : f.Manual.Contains(id) ? "Manual" : f.Interpolated.Contains(id) ? "Interpolated" : "Detected";
+            MeasurementResult Wrist(bool horizontal) => f.Points.TryGetValue(j.Wrist, out var p)
+                ? new MeasurementResult(horizontal ? p.X/aspect : p.Y, "norm", f.Number, p.Confidence, f.Time, "upright-image", f.Manual.Contains(j.Wrist))
+                : new MeasurementResult("norm", "Wrist observation unavailable.");
+            return new MotionSample(f.Number, f.Time, Wrist(true), Wrist(false), LegLiftAnalyzer.Height(f, j.FrontKnee, standing),
+                LegLiftAnalyzer.Height(f, j.FrontAnkle, standing), State(j.Wrist), State(j.FrontKnee), State(j.FrontAnkle));
+        }).ToArray();
+
         internal static JointQuality[] Joints(Frame[] frames) => Enum.GetValues(typeof(LandmarkType)).Cast<LandmarkType>()
             .Select(j =>
             {

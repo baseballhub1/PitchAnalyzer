@@ -1,0 +1,158 @@
+"""Orca browser smoke test. Start the C# dashboard server first; no extra packages.
+Creates local smoke-test history records. Does not submit videos to the server.
+"""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import time
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--page", required=True, help="Pinned Orca browser page ID")
+parser.add_argument("--url", default="http://127.0.0.1:5088")
+parser.add_argument("--video-smoke", action="store_true", help="Generate two artificial H.264 clips (requires Stage 7 Python dependencies)")
+parser.add_argument("--offline-only", action="store_true", help="Use --url file:///.../preview/dashboard.html")
+args = parser.parse_args()
+root = Path(__file__).resolve().parents[1]
+checks = []
+
+
+def call(command, *arguments):
+    process = subprocess.run(["orca", command, "--page", args.page, *map(str, arguments), "--json"],
+                             capture_output=True, encoding="utf-8", timeout=45, check=True)
+    result = json.loads(process.stdout)
+    if not result.get("ok"):
+        raise RuntimeError(result)
+    return result["result"]
+
+
+def evaluate(expression):
+    result = call("eval", "--expression", expression)["result"]
+    return json.loads(result)
+
+
+def element(name, role="button", index=0):
+    refs = call("snapshot")["refs"]
+    matches = [key for key, value in refs.items() if value.get("role") == role and value.get("name") == name]
+    matches.sort(key=lambda s: int(s.lstrip("e")))
+    if len(matches) <= index:
+        raise AssertionError((name, role, refs))
+    return matches[index]
+
+
+def click(name):
+    call("click", "--element", element(name))
+
+
+def check(name, expression):
+    actual = evaluate(expression)
+    assert actual, (name, actual)
+    checks.append(name)
+
+
+def eventually(expression):
+    for _ in range(30):
+        if evaluate(expression):
+            return
+        time.sleep(.1)
+    raise AssertionError(expression)
+
+
+call("goto", "--url", args.url)
+if args.offline_only:
+    check("offline eight cards and 46 metrics", "window.pitchDashboard.getData().metrics.length===46 && document.querySelectorAll('#cards article').length===8")
+    check("offline unsupported actions disabled", "document.querySelector('#analyze').disabled && document.querySelector('#save-history').disabled && document.querySelector('#export-html').disabled")
+    check("offline SVG graphs render", "document.querySelectorAll('.chart svg').length>10")
+    click("영상 업로드")
+    call("upload", "--element", element("C# 대시보드 JSON 불러오기"), "--files", root / "preview/dashboard.json")
+    eventually("document.querySelector('#message').textContent.includes('C# 계산 결과')")
+    check("offline C# snapshot import", "window.pitchDashboard.getData().metrics.length===46 && window.pitchDashboard.getData().shareOnly")
+    check("offline no internet requests", "performance.getEntriesByType('resource').every(r=>!r.name.startsWith('http'))")
+    path=root / "BuildLogs/Stage8/browser-offline-checks.json"
+    path.write_text(json.dumps({"page":args.page,"checks":checks},ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps({"checks":len(checks),"artifact":str(path)}))
+    raise SystemExit(0)
+eventually("window.pitchDashboard && !window.pitchDashboard.getData().shareOnly")
+check("home has eight cards and 46 C# metrics", "document.querySelectorAll('#cards .card').length===8 && window.pitchDashboard.getData().metrics.length===46")
+check("visible A/B/difference confidence", "[...document.querySelectorAll('#cards .card')].every(c=>c.querySelectorAll('.card-quality').length===2 && c.querySelector('.delta small'))")
+click("관절 분석")
+check("nine joint graphs", "document.querySelectorAll('#joint-charts article').length===9 && !document.querySelector('#joints').classList.contains('hidden')")
+click("야구공 분석")
+check("seven ball graphs", "document.querySelectorAll('#ball-charts article').length===7")
+click("종합 리포트")
+check("46 detail rows", "document.querySelectorAll('#details tr').length===47")
+for label, count in [("pose", 31), ("ball", 17), ("all", 47)]:
+    # Resolve the actual select by its visible accessibility name.
+    refs = call("snapshot")["refs"]
+    combo = next(k for k, v in refs.items() if v.get("role") == "combobox")
+    call("select", "--element", combo, "--value", label)
+    check("detail filter " + str(count-1), f"document.querySelectorAll('#details tr').length==={count}")
+click("영상 업로드")
+call("upload", "--element", element("관절 JSON", index=0), "--files", root / "samples/video_a_landmarks.json")
+call("upload", "--element", element("관절 JSON", index=1), "--files", root / "samples/video_b_landmarks.json")
+click("C# 엔진으로 A/B 분석")
+eventually("document.querySelector('#message').textContent.includes('C# 분석 완료')")
+check("C# analyze completed and missing ball is unavailable", "window.pitchDashboard.getData().metrics.length===46 && window.pitchDashboard.getData().metrics.filter(m=>m.group==='ball').every(m=>m.a.value===null) && document.querySelector('[data-page=ball]').disabled")
+if args.video_smoke:
+    import sys
+    sys.path.insert(0, str(root / "python"))
+    import numpy as np
+    import cv2
+    from ball_tracking.video import encode_images
+    for slot, fps in [(0, 20), (1, 30)]:
+        output = root / f"BuildLogs/Stage8/ui-{fps}fps.mp4"
+        def images():
+            for index in range(20 * fps):
+                image = np.full((240, 640, 3), 24, np.uint8)
+                cv2.putText(image, f"SYNTHETIC UI ONLY / {fps} FPS / {index}", (24, 110), cv2.FONT_HERSHEY_SIMPLEX, .7, (100, 230, 190), 2)
+                yield image, index / fps
+        encode_images(output, images(), 640, 240, fps)
+        click("영상 업로드")
+        call("upload", "--element", element("로컬 영상 · 서버로 전송하지 않음", index=slot), "--files", output)
+    click("투구 비교")
+    eventually("document.querySelector('#va').readyState>=2 && document.querySelector('#vb').readyState>=2")
+    check("different-FPS local H.264 decode", "document.querySelector('#va').videoWidth===640 && document.querySelector('#vb').videoWidth===640")
+    click("A 재생/일시 정지")
+    eventually("document.querySelector('#va').currentTime>.05")
+    click("A 재생/일시 정지")
+    check("individual A playback leaves B paused", "document.querySelector('#va').paused && document.querySelector('#vb').paused")
+    call("select", "--element", element("재생 속도", "combobox"), "--value", ".25")
+    click("A/B 동시 재생")
+    eventually("!document.querySelector('#va').paused && !document.querySelector('#vb').paused")
+    click("동시 일시 정지")
+    check("simultaneous play and pause", "document.querySelector('#va').paused && document.querySelector('#vb').paused")
+    # Event selection must seek to the C#-provided source timestamp.
+    refs = call("snapshot")["refs"]
+    release = next(key for key, value in refs.items() if value.get("role") == "button" and value.get("name", "").startswith("릴리스 추정"))
+    call("click", "--element", release)
+    eventually("Math.abs(document.querySelector('#va').currentTime-window.pitchDashboard.getData().a.events.find(e=>e.phase==='EstimatedRelease').playbackTime)<.06")
+    check("timeline seeks original event PTS", "document.querySelector('#va').paused")
+    check("video remains local", "performance.getEntriesByType('resource').filter(r=>r.name.startsWith('http')).every(r=>new URL(r.name).hostname==='127.0.0.1')")
+click("분석 기록")
+call("fill", "--element", element("사용자 지정 이름", "textbox"), "--value", "Stage8 Browser Smoke")
+call("fill", "--element", element("분석 메모", "textbox"), "--value", "Synthetic browser verification")
+click("현재 결과 로컬 저장")
+eventually("document.querySelector('#history-list').textContent.includes('Stage8 Browser Smoke')")
+check("local history appears", "document.querySelector('#history-a').options.length>=1")
+refs = call("snapshot")["refs"]
+saved = next(key for key, item in refs.items() if item.get("role") == "button" and "Stage8 Browser Smoke" in item.get("name", ""))
+call("click", "--element", saved)
+eventually("document.querySelector('#message').textContent.includes('저장 기록을 다시')")
+check("saved record opens with its notes", "document.querySelector('#pitcher-name').value==='Stage8 Browser Smoke' && document.querySelector('#notes').value==='Synthetic browser verification'")
+click("분석 기록")
+click("기록 A 슬롯 / 기록 B 슬롯 재비교")
+eventually("document.querySelector('#message').textContent.includes('재비교')")
+check("history recompare uses C#", "window.pitchDashboard.getData().metrics.length===46 && document.querySelector('#message').textContent.includes('C#')")
+check("history result detaches previous local videos", "!document.querySelector('#va').getAttribute('src') && !document.querySelector('#vb').getAttribute('src')")
+click("투구 비교")
+check("six synchronization modes and progress warning", "document.querySelector('#sync').options.length===6 && window.pitchDashboard.getData().syncModes.find(p=>p.id==='Progress').unit==='progress'")
+click("홈")
+call("viewport", "--width", 390, "--height", 844, "--scale", 1, "--mobile")
+check("mobile layout fits viewport", "document.documentElement.scrollWidth<=window.innerWidth+1")
+call("viewport", "--width", 1440, "--height", 1000, "--scale", 1)
+shot = call("screenshot")
+checks.append({"screenshot": shot})
+path = root / "BuildLogs/Stage8/browser-checks.json"
+path.parent.mkdir(parents=True, exist_ok=True)
+path.write_text(json.dumps({"page": args.page, "checks": checks}, ensure_ascii=False, indent=2), encoding="utf-8")
+print(json.dumps({"checks": len(checks)-1, "artifact": str(path)}, ensure_ascii=True))
