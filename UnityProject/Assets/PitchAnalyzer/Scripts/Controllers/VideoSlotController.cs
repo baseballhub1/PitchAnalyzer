@@ -47,6 +47,18 @@ namespace PitchAnalyzer.Unity
         public VideoPlayer Player => player;
         public Texture DisplayedTexture => picture.texture;
         public IReadOnlyDictionary<PitchingPhase, int> ManualFrames => edits;
+        public void SetSkeletonVisible(bool visible) { if (overlay) overlay.gameObject.SetActive(visible); }
+        public bool SeekToEvent(PitchingPhase selected, bool filtered)
+        {
+            if (busy || seeking || video == null || analysis == null) return false;
+            var events = (filtered ? analysis.Filtered : analysis.Raw).Events;
+            if (!events.TryGetValue(selected, out var value) || !value.FrameNumber.HasValue) return false;
+            int index = video.Frames.FindIndex(f => f.FrameNumber == value.FrameNumber.Value);
+            if (index < 0) return false;
+            if (player.isPlaying) player.Pause();
+            InspectFrame(index);
+            return true;
+        }
         public void Configure(Text label) => stateLabel = label;
 
         private void Awake()

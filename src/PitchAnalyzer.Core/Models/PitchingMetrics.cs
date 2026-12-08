@@ -11,7 +11,8 @@ namespace PitchAnalyzer.Core.Models
         EstimatedReleaseElbowAngle, EstimatedReleaseTorsoTilt, ProjectedStride,
         RelativeStride, PeakLegLiftKneeAngle,
         EstimatedReleaseArmAngle, FootPlantKneeAngle, ReleaseToEnd, ReleaseImageX, ReleaseImageY,
-        ReleasePelvisOffsetX, ReleaseShoulderCenterOffsetX, ReleaseShoulderCenterOffsetY
+        ReleasePelvisOffsetX, ReleaseShoulderCenterOffsetX, ReleaseShoulderCenterOffsetY,
+        ReleaseShoulderLineAngle, ReleasePelvisLineAngle, ReleaseShoulderPelvisSeparation
     }
 
     public sealed class PitchingMetrics
@@ -62,5 +63,8 @@ namespace PitchAnalyzer.Core.Models
         public IReadOnlyList<(int frame, LandmarkType joint)> Interpolated { get; }
         public IReadOnlyList<PointCorrection> Corrections { get; }
         public string? TimingBasis { get; }
+        public IReadOnlyList<JointQuality> JointQuality { get; internal set; } = System.Array.Empty<JointQuality>();
+        public IReadOnlyList<AngleSample> RawAngles { get; internal set; } = System.Array.Empty<AngleSample>();
+        public IReadOnlyList<AngleSample> FilteredAngles { get; internal set; } = System.Array.Empty<AngleSample>();
     }
 }

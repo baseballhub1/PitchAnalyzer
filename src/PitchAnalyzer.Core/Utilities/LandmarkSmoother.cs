@@ -32,6 +32,9 @@ namespace PitchAnalyzer.Core.Utilities
                             double distance = Math.Abs(neighbor.Time.Value - center.Time.Value);
                             if (distance >= settings.SmoothingRadiusSeconds) break;
                             double weight = 1 - distance / settings.SmoothingRadiusSeconds;
+                            // Reduce neighbor influence during fast motion to avoid flattening the release peak.
+                            double speed = (point - landmark.Value).Length / Math.Max(distance, 1e-6);
+                            weight /= 1 + speed * speed;
                             x += point.X * weight;
                             y += point.Y * weight;
                             weightSum += weight;

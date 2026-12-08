@@ -1,5 +1,33 @@
 # Unity 연동
 
+## 6단계 — Unity 없는 개발과 추후 검증
+
+현재 PC에서는 Unity/Hub를 설치하거나 실행하지 않았습니다. 아래 과거 단계 기록은 이번 UI 변경의 검증 결과가 아닙니다. 이번 코드의 Editor 컴파일·Play Mode·패키지 복원·Windows 빌드·실제 화면 배치는 모두 대기 상태입니다.
+
+```powershell
+# Unity 없는 PC: .NET 검증과 DLL/표본 동기화, 자산 점검만 수행
+powershell -ExecutionPolicy Bypass -File tools/validate-stage6.ps1 -DotNetExe '<.NET 10 SDK의 dotnet.exe>'
+
+# Unity가 설치된 PC: 로컬 MediaPipe/모델/FFmpeg 준비와 Windows 빌드까지
+powershell -ExecutionPolicy Bypass -File tools/validate-stage6.ps1 -PrepareVideoDependencies -BuildWindows
+```
+
+Unity/SDK가 없으면 해당 단계는 SKIP으로 기록하고 계속 진행합니다. Unity/Hub는 이 스크립트가 설치하지 않습니다. `-PrepareVideoDependencies`를 지정했을 때만 기존 자산 설치 스크립트로 MediaPipe **0.16.3**, 모델과 FFmpeg/FFprobe를 받습니다. 프로젝트 Unity **6000.0.85f2**와 다른 Editor는 사용하지 않습니다. 이미 가진 자산은 해시/버전을 확인합니다. `BuildLogs/stage6-validation.json`의 SKIP을 성공으로 해석하면 안 됩니다.
+
+### 새 UI 연결
+
+- 기존 `AppController`, 두 `VideoSlotController`, 비교표의 직렬화 참조와 씬/프리팹은 유지했습니다.
+- `AppController.Start()`가 `StageSixReviewUI`를 만들며 기존 비교표 아래에 런타임 패널을 붙입니다. `AngleTimelineGraphic`은 패널 안에 생성합니다. **새 Inspector 연결은 없습니다.** 기존 표 행의 Metric/A/B/Difference 자식 구조와 한글 글꼴을 사용합니다.
+- 비교표는 기존 핵심 9행과 팔 각도 행을 보존하고 확장 항목을 추가합니다. 측정 상세 버튼에는 항목별 상태·근거점수·원인·2D 제한을 표시합니다.
+- 리뷰 패널의 원본/보정 전환이 표·타임라인·그래프·저장 대상을 함께 바꿉니다. A/B의 각 이벤트 버튼은 프레임 번호를 영상 리스트에서 찾고 기존 FFmpeg 프레임 미리보기로 이동합니다. 가상 입력에는 재생 영상이 없어 타임라인만 표시합니다.
+- 그래프는 팔꿈치/앞무릎 네 선입니다. 수직 0~180°, 수평은 각 영상 전체 시간의 정규화 위치이며 이벤트 정렬을 하지 않습니다. 누락 관절·프레임 번호·시간 단절에서는 선을 끊습니다. 다른 각도 시계열은 JSON/공유 모델에서 사용할 수 있습니다.
+- 스켈레톤 버튼은 두 영상 오버레이를 동시에 켜고 끕니다.
+- 결과 저장은 `Application.persistentDataPath/Reports`에 시간+고유 ID의 CSV/JSON을 생성합니다. 기존 관절 JSON 저장 기능은 유지합니다. 저장 오류는 패널에 표시합니다.
+
+Core의 `ComparisonViewModel`과 `AnalysisExporter`는 Unity API가 없는 공유 코드입니다. 표/패널은 이를 읽는 화면 제어 코드입니다. 동기화한 Core DLL이 없으면 Unity 컴파일이 안 되므로 먼저 `tools/sync-core.ps1`을 실행합니다. 6단계 통합 스크립트가 이를 자동으로 수행합니다.
+
+설치 후 실행 순서, 자동 검사와 수동 UI/실제 영상 확인 목록은 [PendingUnityTests.md](PendingUnityTests.md), 현재 결과는 [Stage6Report.md](Stage6Report.md)에 있습니다. 이번 C# 9 구문 검사는 Unity 타입/API·패키지·렌더링 검증을 포함하지 않습니다.
+
 ## 2단계 실행
 
 Unity 6 Editor와 Windows용 .NET 10 SDK를 준비합니다. 활성 Unity 라이선스와 초기 uGUI 패키지 가져오기가 필요할 수 있습니다. 프로젝트가 열려 있으면 닫고, 저장소 루트에서 실행합니다.

@@ -5,6 +5,31 @@ namespace PitchAnalyzer.Core.Analysis
 {
     internal static class AngleAnalyzer
     {
+        internal static MeasurementResult BodyLine(Frame? frame, LandmarkType left, LandmarkType right)
+        {
+            if (frame == null || !frame.Points.TryGetValue(left, out var a) || !frame.Points.TryGetValue(right, out var b))
+                return new MeasurementResult("°", "Bilateral body landmarks unavailable.");
+            var axis = b - a;
+            if (axis.Length < .015) return new MeasurementResult("°", "Body line is foreshortened; camera view cannot resolve it.");
+            // An undirected line: invariant to swapping anatomical endpoints, range [-90, 90).
+            double angle = System.Math.Atan2(-axis.Y, axis.X) * 180 / System.Math.PI;
+            angle = (angle + 270) % 180 - 90;
+            return new MeasurementResult(angle, "°", frame.Number, axis.Confidence, frame.Time,
+                "projected 2D body line", frame.Manual.Contains(left) || frame.Manual.Contains(right));
+        }
+
+        internal static MeasurementResult Separation(Frame? frame)
+        {
+            var shoulder = BodyLine(frame, LandmarkType.LeftShoulder, LandmarkType.RightShoulder);
+            var pelvis = BodyLine(frame, LandmarkType.LeftHip, LandmarkType.RightHip);
+            if (!shoulder.Success || !pelvis.Success)
+                return new MeasurementResult("°", "Shoulder or pelvis line unavailable or foreshortened.");
+            double delta = System.Math.Abs(shoulder.Value!.Value - pelvis.Value!.Value);
+            return new MeasurementResult(System.Math.Min(delta, 180 - delta), "°", frame!.Number,
+                System.Math.Min(shoulder.Confidence!.Value, pelvis.Confidence!.Value), frame.Time,
+                "projected 2D body line", shoulder.IsManual || pelvis.IsManual);
+        }
+
         internal static MeasurementResult Joint(Frame? frame, LandmarkType first, LandmarkType vertex, LandmarkType last)
         {
             if (frame != null && frame.Points.TryGetValue(first, out var a) &&

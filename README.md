@@ -38,6 +38,16 @@ dotnet run --project samples/PitchAnalyzer.Sample -- samples/video_a_landmarks.j
 
 ## Unity 통합
 
+6단계는 Unity 없이도 Core·콘솔·가상 데이터 검증을 진행할 수 있습니다. Unity/Hub를 자동 설치하지 않습니다. 현재 검증 결과는 [6단계 보고서](docs/Stage6Report.md), Unity 설치 후 확인할 항목은 [검증 대기 목록](docs/PendingUnityTests.md)에 있습니다.
+
+```powershell
+dotnet run --project samples/PitchAnalyzer.Sample -- --suite --export BuildLogs/Stage6/Synthetic
+dotnet run --project samples/PitchAnalyzer.Sample -- samples/video_a_landmarks.json samples/video_b_landmarks.json --production --filtered --export BuildLogs/Stage6/Comparison
+powershell -ExecutionPolicy Bypass -File tools/validate-stage6.ps1
+```
+
+결과에는 30개 지표, 이벤트 번호·시간, 항목별 상태·근거점수·실패 원인이 포함됩니다. 점수는 정확도 확률이 아니며 가상 검증은 실제 투구 정확도 검증과 구분합니다. Unity UI·앱 빌드는 설치 후 별도로 검증해야 합니다.
+
 2단계 Unity 자산은 `UnityProject/`에 있습니다. Unity 6 프로젝트 생성, DLL 동기화, 가상 데이터 버튼 검증은 [Unity 연동 문서](docs/UnityIntegration.md)를 참고하세요.
 
 3단계 MediaPipe의 로컬 패키지와 모델은 [배포 자산](docs/MediaPipeAssets.md), 이미지 및 연속 프레임 실행은 [검증 절차](docs/MediaPipeVerification.md)를 참고하세요.

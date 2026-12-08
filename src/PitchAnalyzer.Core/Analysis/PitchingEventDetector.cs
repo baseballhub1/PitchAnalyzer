@@ -127,10 +127,15 @@ namespace PitchAnalyzer.Core.Analysis
         private (Frame?, double?) Follow(Frame release)
         {
             if (!release.Points.TryGetValue(joints.Wrist, out var wrist)) return (null, null);
-            foreach (var frame in frames)
+            int index = Array.FindIndex(frames, f => f.Number == release.Number);
+            for (int i = index + 1; i < frames.Length; i++)
+            {
+                var frame = frames[i];
+                if (!TimingAnalyzer.Step(frames, i, settings).HasValue || !frame.Points.ContainsKey(joints.Wrist)) break;
                 if (frame.Number > release.Number && frame.Points.TryGetValue(joints.Wrist, out var later) &&
                     later.Y - wrist.Y >= settings.FollowThroughDrop)
                     return (frame, Math.Min(wrist.Confidence, later.Confidence));
+            }
             return (null, null);
         }
 

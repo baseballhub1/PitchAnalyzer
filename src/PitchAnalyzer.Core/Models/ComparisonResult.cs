@@ -13,6 +13,17 @@ namespace PitchAnalyzer.Core.Models
             Difference = a.Success && b.Success && comparable
                 ? new MeasurementResult(b.Value!.Value - a.Value!.Value, a.Unit == "%" ? "%p" : a.Unit)
                 : new MeasurementResult(a.Unit == "%" ? "%p" : a.Unit, !a.Success || !b.Success ? "A or B measurement unavailable." : "Normalization or timing basis differs.");
+            if (Difference.Success && a.Quality != null && b.Quality != null)
+            {
+                var status = a.Status == MeasurementStatus.NeedsManualCorrection || b.Status == MeasurementStatus.NeedsManualCorrection
+                    ? MeasurementStatus.NeedsManualCorrection
+                    : a.Status == MeasurementStatus.LowConfidence || b.Status == MeasurementStatus.LowConfidence
+                        ? MeasurementStatus.LowConfidence : MeasurementStatus.Measured;
+                Difference.Quality = new MeasurementQuality(status, System.Math.Min(a.Quality.Score, b.Quality.Score),
+                    System.Math.Min(a.Quality.DetectionRate, b.Quality.DetectionRate), System.Math.Min(a.Quality.JointConfidence, b.Quality.JointConfidence),
+                    System.Math.Min(a.Quality.Continuity, b.Quality.Continuity), System.Math.Min(a.Quality.EventClarity, b.Quality.EventClarity),
+                    new[] { "Comparison inherits the weaker input evidence; camera perspective still requires review." });
+            }
         }
 
         public Metric Metric { get; }

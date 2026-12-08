@@ -32,10 +32,14 @@ namespace PitchAnalyzer.Core.Analysis
                 bool wrist = Motion(i, joints.Wrist, out var arm);
                 double threshold = .25 * (dt ?? 0);
                 bool active = dt.HasValue && ((ankle && -foot.Y > threshold) || (knee && -leg.Y > threshold) ||
+                    (ankle && Math.Abs(foot.X) > .16 * dt.Value && wrist && arm.Length > .04 * dt.Value) ||
                     (hip && Math.Abs(body.X) > threshold && wrist && arm.Length > 2 * threshold));
                 if (!active)
                 {
-                    if (dt.HasValue && (ankle || knee || hip)) rested = true;
+                    // Missing observations and already-moving cropped clips do not establish a ready pose.
+                    if (!dt.HasValue) rested = false;
+                    else if ((ankle || knee || hip) && (!ankle || foot.Length / dt.Value < .25) &&
+                        (!knee || leg.Length / dt.Value < .25) && (!hip || body.Length / dt.Value < .25)) rested = true;
                     duration = 0;
                     continue;
                 }
@@ -56,10 +60,12 @@ namespace PitchAnalyzer.Core.Analysis
             bool rising = false;
             for (int i = 1; i < frames.Length; i++)
             {
-                if (frames[i].Number <= start?.Number || !TimingAnalyzer.Step(frames, i, settings).HasValue ||
-                    !Motion(i, joints.FrontKnee, out var step)) continue;
+                if (frames[i].Number <= start?.Number) continue;
+                var dt = TimingAnalyzer.Step(frames, i, settings);
+                if (!dt.HasValue || !Motion(i, joints.FrontKnee, out var step))
+                { rising = false; peak = null; lowest = double.PositiveInfinity; continue; }
                 var knee = frames[i].Points[joints.FrontKnee];
-                if (step.Y < -.012) rising = true;
+                if (step.Y / dt.Value < -.24) rising = true;
                 if (!rising) continue;
                 if (peak != null && knee.Y - lowest >= settings.StartLift) return (peak, .55);
                 if (knee.Y < lowest && knee.Y < minimum) { peak = frames[i]; lowest = knee.Y; }
@@ -79,7 +85,7 @@ namespace PitchAnalyzer.Core.Analysis
                     !frame.Points.TryGetValue(joints.RearAnkle, out var rear))
                 { descent = 0; continue; }
                 var front = frame.Points[joints.FrontAnkle];
-                if (ankle.Y > .20 * dt.Value) { descent += ankle.Y; continue; }
+                if (ankle.Y > .04 * dt.Value) { descent += ankle.Y; continue; }
                 bool contact = ContactIsStable(i, dt.Value);
                 if (descent >= .015 && contact && Math.Abs(front.X - rear.X) >= settings.PlantMinimumSeparation &&
                     Math.Abs(ankle.Y) / dt.Value <= settings.PlantMaximumVerticalSpeed && HipMotion(i, out var hip) &&
@@ -102,6 +108,7 @@ namespace PitchAnalyzer.Core.Analysis
         {
             Frame? best = null;
             double score = 0;
+            double runnerUp = 0;
             for (int i = 2; i < frames.Length; i++)
             {
                 var f = frames[i];
@@ -129,11 +136,14 @@ namespace PitchAnalyzer.Core.Analysis
                     timingEvidence += Math.Max(0, Math.Min(3, speed - next.Length / nextDt)) * .15;
                 double value = Math.Min(speed, 3) * forward + extension.Value.Value / 180 + timingEvidence +
                     (precedingAngle.HasValue ? Math.Max(0, extension.Value.Value - precedingAngle.Value) / 90 : 0);
-                if (value <= score) continue;
+                if (value <= score) { runnerUp = Math.Max(runnerUp, value); continue; }
+                runnerUp = score;
                 best = f;
                 score = value;
             }
-            return best == null ? default : (best, plant == null ? .45 : .68);
+            // Similar candidates lower the evidence score; this is not an accuracy probability.
+            double margin = score <= 0 ? 0 : (score - runnerUp) / score;
+            return best == null ? default : (best, plant == null ? .45 : .45 + .23 * Math.Min(1, margin / .15));
         }
 
         private bool LowerBodyEvidence(int i)
