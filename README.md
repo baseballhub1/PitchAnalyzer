@@ -1,5 +1,20 @@
 # PitchAnalyzer
 
+7단계는 기존 자세 분석 30개 지표에 **공 후보 추적과 조건부 구속 분석**을 추가합니다. Unity 없이 Python MP4→JSON/추적 MP4→C# 분석·A/B 비교를 실행할 수 있습니다. 기본 감지는 실험적 휴리스틱이며 실제 야구공 검출 모델/실제 영상 정확도는 미검증입니다. 거리·카메라·시간 근거가 없으면 실제 구속을 반환하지 않습니다.
+
+- [7단계 결과·테스트·실행](docs/Stage7Report.md)
+- [공 추적·JSON·선택적 ONNX 계약](docs/BallTracking.md)
+- [구속 산식·보정·제한](docs/SpeedEstimation.md)
+- [Unity 설치 후 검증 대기](docs/PendingUnityTests.md)
+
+```powershell
+python -m venv .venv-stage7
+.venv-stage7/Scripts/python.exe -m pip install -r python/requirements.txt
+powershell -ExecutionPolicy Bypass -File tools/validate-stage7.ps1
+```
+
+별도 SDK 경로는 `-DotNetExe`, Python은 `-PythonExe`로 전달합니다. Unity/Hub는 설치하지 않습니다. 기존 .NET 테스트 60개를 유지하며 현재 C# 87개·Python 22개가 통과했습니다. Unity UI·빌드와 실제 투구 구속 검증은 남아 있습니다.
+
 두 투구의 프레임별 자세 좌표를 독립적으로 분석한 뒤 시간, 높이, 보폭, 각도를 비교하는 Unity 설치 전 C# 프로젝트입니다. 가상 JSON 두 개로 분석 흐름을 확인할 수 있게 구성했습니다.
 
 ## 프로젝트 구성

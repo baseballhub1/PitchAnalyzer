@@ -8,5 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/PitchAnalyzer.Core/PitchAnalyzer.Core.csproj" />
     <None Include="../*_landmarks.json" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../ball_tracking_contract.json" Link="ball_tracking_contract.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

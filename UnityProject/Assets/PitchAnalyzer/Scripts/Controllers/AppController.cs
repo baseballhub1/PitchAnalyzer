@@ -49,6 +49,7 @@ namespace PitchAnalyzer.Unity
             if (Ready)
             {
                 gameObject.AddComponent<StageSixReviewUI>().Configure(this, slotA, slotB, table.transform);
+                gameObject.AddComponent<BallTrackingPanel>().Configure(slotA, slotB, table.transform);
                 comparisonButton.onClick.AddListener(RunVideos);
                 modelButton = ActionButton("Pose Model", "모델 · Full", () =>
                 {

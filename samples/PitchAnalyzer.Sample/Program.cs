@@ -9,6 +9,7 @@ using Engine = PitchAnalyzer.Core.Analysis.PitchAnalyzer;
 
 if (args is ["--evaluate", var manifest, var split])
     return await GroundTruthEvaluation.Run(manifest, split);
+if (args.Length > 0 && args[0] == "--ball") return await BallConsole.Run(args);
 
 try
 {
