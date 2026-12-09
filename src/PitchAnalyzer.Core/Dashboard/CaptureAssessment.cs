@@ -34,7 +34,9 @@ namespace PitchAnalyzer.Core.Dashboard
                 }
             }
             m.HandEvidence ??= m.ThrowingHand == ThrowingHand.Unspecified ? "Unresolved. Select the throwing hand." : "Supplied by input or operator.";
-            m.CameraView = viewOverride ?? (m.CameraView is "Front" or "Rear" or "Side" or "Oblique" or "Unknown" ? m.CameraView : Classify());
+            string? view = m.CameraView;
+            bool knownView = view == "Front" || view == "Rear" || view == "Side" || view == "Oblique" || view == "Unknown";
+            m.CameraView = viewOverride ?? (knownView ? view : Classify());
 
             double Motion(LandmarkType wrist, LandmarkType shoulder)
             {
