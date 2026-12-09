@@ -84,6 +84,7 @@ namespace PitchAnalyzer.Core.Dashboard
         public string cameraWarning = "";
         public List<DashboardMetric>? beforeCorrection;
         public CoachingReport? coaching;
+        public string? analysisEngine;
     }
     public sealed class AnalysisRecord
     {

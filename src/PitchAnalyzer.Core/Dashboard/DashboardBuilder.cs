@@ -71,6 +71,7 @@ namespace PitchAnalyzer.Core.Dashboard
             d.cameraWarning = (comparison.CameraWarning!=null?"카메라 시점이 다르거나 미확인입니다. 릴리스 위치를 직접 비교할 수 없습니다. ":"")+"저장 기록을 재비교했습니다. 영상 원본은 별도로 선택해야 합니다.";
             d.syncModes = VideoSynchronization.Build(d.a,d.b);
             d.beforeCorrection = null;
+            d.analysisEngine = recordA.analysisEngine == recordB.analysisEngine ? recordA.analysisEngine : null;
             GuardProjection(d);
             d.coaching = CoachingAnalyzer.Recompare(d,recordA.coaching,recordB.coaching);
             return d;
