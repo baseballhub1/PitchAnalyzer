@@ -43,19 +43,33 @@ app.Use(async(context,next)=>
 });
 app.MapGet("/",()=>Results.Content(DashboardReport.Html(demo),"text/html; charset=utf-8"));
 app.MapGet("/api/demo",()=>Json(demo));
+app.MapPost("/api/video", async (HttpRequest request, CancellationToken cancellationToken) =>
+    await VideoImport.Read(request, repo, cancellationToken));
 app.MapPost("/api/analyze",(AnalyzeRequest input)=>
 {
     if(input.poseA.ValueKind!=JsonValueKind.Object||input.poseB.ValueKind!=JsonValueKind.Object||input.manualA==null||input.manualB==null)throw new InvalidDataException("Both pose JSON objects and valid manual frame lists are required.");
-    var a=JsonPoseProvider.Parse(input.poseA.GetRawText());var b=JsonPoseProvider.Parse(input.poseB.GetRawText());
-    if(Enum.TryParse(input.handA,out ThrowingHand handA)&&handA!=ThrowingHand.Unspecified)a.Metadata.ThrowingHand=handA;
-    if(Enum.TryParse(input.handB,out ThrowingHand handB)&&handB!=ThrowingHand.Unspecified)b.Metadata.ThrowingHand=handB;
     var settings=new AnalysisSettings{UseProductionEventDetectionForSyntheticData=input.production};
-    var analyzer=new Engine(settings);var ar=analyzer.Analyze(a,Manual(input.manualA));var pr=analyzer.Analyze(b,Manual(input.manualB));
-    var ba=input.ballA.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined?null:BallTrackJson.Read(input.ballA.GetRawText());
-    var bb=input.ballB.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined?null:BallTrackJson.Read(input.ballB.GetRawText());
-    var bra=ba==null?null:new BallAnalyzer().Analyze(ba,a,ar);var brb=bb==null?null:new BallAnalyzer().Analyze(bb,b,pr);
-    var d=DashboardBuilder.Build(a,ar,b,pr,ba,bra,bb,brb,input.filtered,input.fileA??"A.json",input.fileB??"B.json");
-    records[d.analysisId]=MakeRecord(d,settings,ba,bb,JsonSerializer.Serialize(new{input.manualA,input.manualB},jsonOptions),a,b);
+    var a=Prepare(input.poseA,input.ballA,input.handA,input.editA);
+    var b=Prepare(input.poseB,input.ballB,input.handB,input.editB);
+    var analyzer=new Engine(settings);
+    DashboardDocument Build(bool corrected)
+    {
+        var ar=analyzer.Analyze(a.Pose,corrected?Manual(input.manualA):null);
+        var br=analyzer.Analyze(b.Pose,corrected?Manual(input.manualB):null);
+        var d=DashboardBuilder.Build(a.Pose,ar,b.Pose,br,a.Track,Ball(a,ar),b.Track,Ball(b,br),
+            corrected&&input.filtered,input.fileA??"A.json",input.fileB??"B.json",a.Edits.aligned,b.Edits.aligned,normalizeProgress:true);
+        d.a.captureQuality!.groundReferenceMetersPerPixel=corrected?a.GroundScale:null;
+        d.b.captureQuality!.groundReferenceMetersPerPixel=corrected?b.GroundScale:null;
+        d.a.captureQuality.projectedStrideMeters=corrected?a.ProjectedStrideMeters(ar,input.filtered):null;
+        d.b.captureQuality.projectedStrideMeters=corrected?b.ProjectedStrideMeters(br,input.filtered):null;
+        return d;
+    }
+    var before=input.filtered||a.HasCorrections||b.HasCorrections||input.manualA.Count+input.manualB.Count>0?Build(false):null;
+    a.Apply();b.Apply();
+    var d=Build(true);
+    d.beforeCorrection=before?.metrics;
+    records[d.analysisId]=MakeRecord(d,settings,a.Track,b.Track,
+        JsonSerializer.Serialize(new{input.manualA,input.manualB,input.editA,input.editB},jsonOptions),a.Pose,b.Pose);
     return Json(d);
 });
 app.MapPost("/api/export/{format}",(string format,JsonElement body)=>
@@ -85,9 +99,15 @@ await app.RunAsync();
 IResult Json<T>(T value)=>Results.Content(DashboardJson.Write(value),"application/json; charset=utf-8");
 AnalysisRecord MakeRecord(DashboardDocument d,AnalysisSettings s,BallTrackDocument? a,BallTrackDocument? b,string manual,PoseVideo poseA,PoseVideo poseB)=>new(){analysisId=d.analysisId,createdUtc=d.createdUtc,dashboard=d,
     settingsJson=DashboardJson.Write(new DashboardSessionSettings{filtered=d.filtered,algorithmSettingsJson=JsonSerializer.Serialize(s,jsonOptions),a=DashboardInputSettings.Capture(poseA,a),b=DashboardInputSettings.Capture(poseB,b)}),calibrationAJson=JsonSerializer.Serialize(a?.calibration,jsonOptions),calibrationBJson=JsonSerializer.Serialize(b?.calibration,jsonOptions),manualCorrectionsJson=manual};
-static Dictionary<PitchingPhase,int> Manual(List<ManualPhase> phases)=>phases.ToDictionary(p=>Enum.TryParse<PitchingPhase>(p.phase,out var phase)&&Enum.IsDefined(phase)?phase:throw new InvalidDataException("Unknown manual event."),p=>p.frame);
+static Dictionary<PitchingPhase,int> Manual(List<ManualPhase> phases)=>phases.ToDictionary(p=>p!=null&&Enum.TryParse<PitchingPhase>(p.phase,out var phase)&&Enum.IsDefined(phase)?phase:throw new InvalidDataException("Unknown manual event."),p=>p.frame);
+static ReviewInput Prepare(JsonElement pose,JsonElement ball,string? hand,SlotEdits? edits) =>
+    new(JsonPoseProvider.Parse(pose.GetRawText()),
+        ball.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined?null:BallTrackJson.Read(ball.GetRawText()),hand,edits??new());
+static BallAnalysis? Ball(ReviewInput s,PitchAnalysis p) => s.Track==null?null:new BallAnalyzer().Analyze(s.Track,s.Pose,p,
+    new BallReleaseOptions { alignmentConfirmed=s.Edits.aligned, allowOccludedBracket=true, nearWristPixels=.03125*s.Track.width,
+        separatedWristPixels=.046875*s.Track.width });
 static string FindRepo(){var path=new DirectoryInfo(Directory.GetCurrentDirectory());while(path!=null){if(File.Exists(Path.Combine(path.FullName,"PitchAnalyzer.sln")))return path.FullName;path=path.Parent;}throw new DirectoryNotFoundException("Run inside PitchAnalyzer checkout.");}
-public sealed class AnalyzeRequest{public JsonElement poseA,poseB,ballA,ballB;public string? fileA,fileB,handA,handB;public bool filtered,production;public List<ManualPhase> manualA=new(),manualB=new();}
+public sealed class AnalyzeRequest{public JsonElement poseA,poseB,ballA,ballB;public string? fileA,fileB,handA,handB;public bool filtered,production;public List<ManualPhase> manualA=new(),manualB=new();public SlotEdits? editA,editB;}
 public sealed class ManualPhase{public string phase="";public int frame;}
 public sealed class SaveRequest{public JsonElement dashboard;public string? pitcherName,notes;}
 public sealed class CompareRequest{public string a="",b="";}

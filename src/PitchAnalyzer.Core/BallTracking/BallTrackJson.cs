@@ -35,7 +35,7 @@ namespace PitchAnalyzer.Core.BallTracking
                 if (f == null || f.frameNumber <= number || !Finite(f.timestampSeconds) || !Finite(f.timestampSeconds*d.captureSecondsPerPlaybackSecond) ||
                     f.timestampSeconds < 0 || f.timestampSeconds <= time ||
                     !Finite(f.confidence) || f.confidence < 0 || f.confidence > 1 ||
-                    !new[] { "Detected", "Interpolated", "Missing" }.Contains(f.observation))
+                    !new[] { "Detected", "Interpolated", "Missing", "Manual" }.Contains(f.observation))
                     throw new InvalidDataException("Ball frames require unique ordered frame numbers, increasing PTS and valid confidence/state.");
                 if (f.observation == "Missing" ? f.x.HasValue || f.y.HasValue :
                     !f.x.HasValue || !f.y.HasValue || !Finite(f.x.Value) || !Finite(f.y.Value) ||

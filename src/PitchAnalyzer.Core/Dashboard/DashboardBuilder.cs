@@ -15,7 +15,8 @@ namespace PitchAnalyzer.Core.Dashboard
 
         public static DashboardDocument Build(PoseVideo a, PitchAnalysis pa, PoseVideo b, PitchAnalysis pb,
             BallTrackDocument? ba = null, BallAnalysis? ar = null, BallTrackDocument? bb = null, BallAnalysis? br = null,
-            bool filtered = false, string fileA = "A.json", string fileB = "B.json", bool alignedA = false, bool alignedB = false)
+            bool filtered = false, string fileA = "A.json", string fileB = "B.json", bool alignedA = false, bool alignedB = false,
+            bool normalizeProgress = false)
         {
             ar ??= MissingBall(); br ??= MissingBall();
             var d = new DashboardDocument { analysisId = Guid.NewGuid().ToString("N"), createdUtc = DateTime.UtcNow.ToString("o"), filtered = filtered,
@@ -37,6 +38,8 @@ namespace PitchAnalyzer.Core.Dashboard
             foreach (var metric in new[] { "TimeToPeakLegLift", "PeakLegLiftToFootPlant", "FootPlantToEstimatedRelease", "ReleaseToEnd" })
                 d.charts.Add(Bars(d, "phase-"+metric, Label(metric), "compare", metric));
             d.syncModes = VideoSynchronization.Build(d.a, d.b);
+            GuardProjection(d);
+            if (normalizeProgress) DashboardGraphs.AddProgress(d, alignedA, alignedB);
             return d;
         }
 
@@ -67,6 +70,8 @@ namespace PitchAnalyzer.Core.Dashboard
             }
             d.cameraWarning = (comparison.CameraWarning!=null?"카메라 시점이 다르거나 미확인입니다. 릴리스 위치를 직접 비교할 수 없습니다. ":"")+"저장 기록을 재비교했습니다. 영상 원본은 별도로 선택해야 합니다.";
             d.syncModes = VideoSynchronization.Build(d.a,d.b);
+            d.beforeCorrection = null;
+            GuardProjection(d);
             return d;
         }
 
@@ -76,7 +81,7 @@ namespace PitchAnalyzer.Core.Dashboard
             double origin = video.Frames.Where(f => f.TimestampSeconds.HasValue && !double.IsNaN(f.TimestampSeconds.Value)&&!double.IsInfinity(f.TimestampSeconds.Value)).Select(f => f.TimestampSeconds!.Value).DefaultIfEmpty(0).First();
             var s = new DashboardSlot { coordinateMode=filtered?"filtered":"raw",videoFileName = SafeName(file), hand = video.Metadata.ThrowingHand.ToString(), source = p.Source.ToString(),
                 clockBasis = p.TimingBasis ?? (video.Metadata.CaptureSecondsPerPlaybackSecond != 1 ? "capture time" : "playback time"), cameraId = video.Metadata.CameraSetupId ?? "",
-                captureScale = video.Metadata.CaptureSecondsPerPlaybackSecond, timestampOrigin = origin,
+                captureScale = video.Metadata.CaptureSecondsPerPlaybackSecond, timestampOrigin = origin, width = video.Metadata.Width, height = video.Metadata.Height,
                 hasBall = track != null, ballReleaseMethod = ball.Release.status, ballComparisonBasis = ball.ComparisonBasis ?? "" };
             var valid = new List<FrameStamp>(); double previous = -1;
             foreach (var f in video.Frames.OrderBy(f => f.FrameNumber).GroupBy(f => f.FrameNumber).Where(g => g.Count()==1).Select(g => g.Single()))
@@ -95,7 +100,22 @@ namespace PitchAnalyzer.Core.Dashboard
             s.poseValues = Enum.GetValues(typeof(Metric)).Cast<Metric>().Select(m => Display(metrics.Values[m])).ToList();
             s.ballValues = Enum.GetValues(typeof(BallMetric)).Cast<BallMetric>().Select(m => Display(ball.Values[m])).ToList();
             s.diagnostics.AddRange(p.Diagnostics); if (track != null) s.diagnostics.AddRange(ball.Diagnostics);
+            s.captureQuality = CaptureAssessment.Quality(video, p, s, track, ball, filtered);
             return s;
+        }
+        internal static bool MatchingProjection(DashboardDocument d) =>
+            !string.IsNullOrWhiteSpace(d.a.cameraId) && d.a.cameraId == d.b.cameraId &&
+            d.a.captureQuality?.cameraView is string view && view != "Unknown" && view == d.b.captureQuality?.cameraView &&
+            !d.a.captureQuality.cameraMotionDetected && !d.b.captureQuality!.cameraMotionDetected;
+
+        private static void GuardProjection(DashboardDocument d)
+        {
+            if (MatchingProjection(d) || d.a.source == "Synthetic" && d.b.source == "Synthetic" &&
+                d.a.captureQuality?.cameraView == "Unknown" && d.b.captureQuality?.cameraView == "Unknown") return;
+            foreach (var row in d.metrics.Where(r => r.group == "pose" && (r.a.unit == "%" || r.a.unit == "°" || r.a.unit == "deg" ||
+                r.a.unit == "norm" || r.a.unit == "image heights")))
+                row.difference = Display(new MeasurementResult(row.difference.unit,
+                    "Projected comparison requires a matching camera view and setup without camera motion."));
         }
         public static string SafeName(string file) => Path.GetFileName((file ?? "").Replace('\\','/'));
         public static DisplayValue Display(MeasurementResult v) => new DisplayValue { value = v.Value, unit = v.Unit, status = v.Status.ToString(),

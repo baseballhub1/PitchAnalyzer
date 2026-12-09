@@ -14,8 +14,10 @@ class BallTracker:
         self.last_detection = None
         self.observations = 0
         self.lost = False
+        self.velocity = None
+        self.radius = None
 
-    def update(self, number, time, candidates, width, height):
+    def update(self, number, time, candidates, width, height, camera_shift=None):
         result = dict(frameNumber=number, timestampSeconds=time, observation="Missing", x=None, y=None,
                       confidence=0.0, candidateCount=len(candidates), radiusPixels=None,
                       filteredX=None, filteredY=None, reason="No supported candidate")
@@ -23,9 +25,15 @@ class BallTracker:
             self.lost = True
         prediction = None
         if self.filter is not None and not self.lost:
+            if camera_shift is not None:
+                dx, dy = map(float, camera_shift)
+                self.filter.statePost = self.filter.statePost + np.array([[dx], [dy], [0], [0]], np.float32)
+                x, y, last = self.last_detection
+                self.last_detection = (x+dx, y+dy, last)
             dt = time - self.last_time
+            step = np.array([[dt*dt/2, 0], [0, dt*dt/2], [dt, 0], [0, dt]], np.float32)
             self.filter.transitionMatrix = np.array([[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, 1, 0], [0, 0, 0, 1]], np.float32)
-            self.filter.processNoiseCov = np.diag([2, 2, 400, 400]).astype(np.float32) * max(dt, .001)
+            self.filter.processNoiseCov = step @ step.T * 1200**2 + np.eye(4, dtype=np.float32)*.01
             prediction = self.filter.predict()[:2, 0]
             if time - self.last_detection[2] > self.maximum_gap:
                 self.lost = True
@@ -46,13 +54,22 @@ class BallTracker:
                 actual_step = math.hypot(candidate.x-self.last_detection[0], candidate.y-self.last_detection[1])
                 if distance > gate or actual_step > self.maximum_speed * elapsed:
                     continue
+                if self.velocity is not None and self.observations >= 3:
+                    displacement = np.array([candidate.x, candidate.y]) - self.last_detection[:2]
+                    velocity = displacement / elapsed
+                    # Use displacement residual so pixel quantization at high FPS does not dominate.
+                    if np.linalg.norm(displacement - self.velocity*elapsed) > max(5, 2*self.radius) + .5*18000*elapsed**2:
+                        continue
+                    if actual_step > 2*self.radius and np.dot(velocity, self.velocity) < 0:
+                        continue
                 distance /= gate
             elif self.seed is not None:
                 distance = math.hypot(candidate.x-self.seed[0], candidate.y-self.seed[1])
                 if distance > 35:
                     continue
                 distance /= 35
-            ranked.append((candidate.confidence - .65 * distance, candidate))
+            size_cost = 0 if self.radius is None else abs(math.log(max(.5, candidate.radius)/self.radius))
+            ranked.append((candidate.confidence - .65 * distance - .12 * size_cost, candidate))
         ranked.sort(key=lambda v: v[0], reverse=True)
         if not ranked:
             return result
@@ -69,6 +86,10 @@ class BallTracker:
             corrected = self.filter.statePost
         else:
             corrected = self.filter.correct(np.array([[candidate.x], [candidate.y]], np.float32))
+            elapsed = time - self.last_detection[2]
+            velocity = (np.array([candidate.x, candidate.y]) - self.last_detection[:2])/elapsed
+            self.velocity = velocity if self.velocity is None else .55*self.velocity + .45*velocity
+        self.radius = max(.5, candidate.radius) if self.radius is None else .8*self.radius + .2*max(.5, candidate.radius)
         self.last_detection = (candidate.x, candidate.y, time)
         self.observations += 1
         result.update(observation="Detected", x=candidate.x, y=candidate.y, confidence=candidate.confidence,
@@ -76,7 +97,7 @@ class BallTracker:
         return result
 
 
-def interpolate_short_gaps(frames, maximum_seconds=.05, maximum_frames=2):
+def interpolate_short_gaps(frames, maximum_seconds=.05, maximum_frames=2, bounds=None):
     """Only bracketed short gaps; preserve missing leading/trailing/long/ambiguous runs."""
     left = None
     for i, frame in enumerate(frames):
@@ -91,7 +112,13 @@ def interpolate_short_gaps(frames, maximum_seconds=.05, maximum_frames=2):
                 if speed <= 6000:
                     for gap in frames[left+1:i]:
                         t = (gap["timestampSeconds"]-a["timestampSeconds"])/dt
-                        gap.update(observation="Interpolated", x=a["x"]+(b["x"]-a["x"])*t,
-                                   y=a["y"]+(b["y"]-a["y"])*t, confidence=min(a["confidence"], b["confidence"])*.5,
+                        def position(axis):
+                            key = "cameraOffset" + axis.upper()
+                            return (1-t)*(a[axis]-a.get(key, 0)) + t*(b[axis]-b.get(key, 0)) + gap.get(key, 0)
+                        x, y = position("x"), position("y")
+                        if bounds and not (0 <= x < bounds[0] and 0 <= y < bounds[1]):
+                            continue
+                        gap.update(observation="Interpolated", x=x,
+                                   y=y, confidence=min(a["confidence"], b["confidence"])*.5,
                                    reason="Short bracketed gap; estimated, not directly detected")
         left = i

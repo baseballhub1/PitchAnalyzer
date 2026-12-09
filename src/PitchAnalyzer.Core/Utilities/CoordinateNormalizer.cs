@@ -22,7 +22,7 @@ namespace PitchAnalyzer.Core.Utilities
             (m.ClockwiseRotationToUprightDegrees == 0 || m.ClockwiseRotationToUprightDegrees == 90 ||
              m.ClockwiseRotationToUprightDegrees == 180 || m.ClockwiseRotationToUprightDegrees == 270);
 
-        internal static Frame Convert(PoseFrame input, double? time, VideoMetadata m, AnalysisSettings settings)
+        internal static Frame Convert(PoseFrame input, double? time, VideoMetadata m, AnalysisSettings settings, bool stabilize = false)
         {
             var output = new Frame(input.FrameNumber, time);
             if (!Valid(m)) return output;
@@ -30,8 +30,8 @@ namespace PitchAnalyzer.Core.Utilities
             foreach (var p in input.ImageLandmarks)
             {
                 if (!ConfidenceValidator.Usable(p, settings.MinConfidence)) continue;
-                double x = p.X * m.Width;
-                double y = p.Y * m.Height;
+                double x = p.X * m.Width - (stabilize ? input.CameraOffsetX : 0);
+                double y = p.Y * m.Height - (stabilize ? input.CameraOffsetY : 0);
                 double width = m.Width;
                 double height = m.Height;
                 switch (m.ClockwiseRotationToUprightDegrees)
@@ -50,7 +50,8 @@ namespace PitchAnalyzer.Core.Utilities
                 if (correction.Key.frame != input.FrameNumber) continue;
                 var (x, y) = correction.Value;
                 if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) continue;
-                output.Points[correction.Key.joint] = Normalize(x, y, m, 1);
+                output.Points[correction.Key.joint] = Normalize(x - (stabilize ? input.CameraOffsetX/m.Width : 0),
+                    y - (stabilize ? input.CameraOffsetY/m.Height : 0), m, 1);
                 output.Manual.Add(correction.Key.joint);
             }
             return output;

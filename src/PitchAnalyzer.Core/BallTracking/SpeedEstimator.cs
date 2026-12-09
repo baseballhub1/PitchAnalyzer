@@ -37,6 +37,7 @@ namespace PitchAnalyzer.Core.BallTracking
                     c.startFrame.HasValue && c.endFrame.HasValue && c.startFrame < c.endFrame &&
                     BallTrackJson.Finite(c.knownFlightDistanceMeters) && c.knownFlightDistanceMeters > 0
                         ? null : "Verified release/catch endpoints and actual measured flight path length are required; mound-to-plate distance is not accepted.";
+            if (d.cameraMotionDetected) return "Detected camera translation invalidates static planar speed calibration.";
             if (!c.cameraStaticConfirmed || !c.lensDistortionCorrected || !c.motionInCalibrationPlaneConfirmed)
                 return "Static camera, lens correction/negligible distortion and ball motion in the calibrated plane must be confirmed.";
             if (c.method == "UniformPlaneScale" && !c.uniformScaleValidConfirmed)

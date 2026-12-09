@@ -9,6 +9,38 @@ namespace PitchAnalyzer.Core.Dashboard
 {
     internal static class DashboardGraphs
     {
+        internal static void AddProgress(DashboardDocument d, bool alignedA, bool alignedB)
+        {
+            foreach (var chart in d.charts.Where(c => new[] { "elbow", "shoulder", "torso", "knee-height", "ball-x", "ball-y" }.Contains(c.id)).ToArray())
+            {
+                bool ball = chart.group == "ball";
+                var progress = new DashboardChart { id = chart.id+"-progress", group = "compare", title = chart.title+" · 0–100%",
+                    xLabel = "Pitch progress (%)", unit = ball ? "%" : chart.unit, yLabel = ball ? "Frame coordinate (% of axis)" : chart.yLabel,
+                    warning = DashboardBuilder.MatchingProjection(d) ? "" : "Perspective differs or is unknown. Curves show each video's 2D projection." };
+                foreach (var series in chart.series)
+                {
+                    bool a = series.slot == "A";
+                    var slot = a ? d.a : d.b;
+                    var start = slot.events.FirstOrDefault(e => e.phase == "Start")?.playbackTime;
+                    var end = slot.events.FirstOrDefault(e => e.phase == "End")?.playbackTime;
+                    var copy = new ChartSeries { slot = series.slot, label = series.label };
+                    progress.series.Add(copy);
+                    int axis = chart.id == "ball-x" ? slot.width : slot.height;
+                    if (!start.HasValue || !end.HasValue || end <= start || ball && (!(a ? alignedA : alignedB) || axis <= 0))
+                    {
+                        progress.warning += " "+series.slot+": valid start/end and (for ball) confirmed video alignment are required.";
+                        continue;
+                    }
+                    var time = slot.frames.ToDictionary(f => f.frame, f => f.playbackTime);
+                    foreach (var p in series.points)
+                        if (time.TryGetValue(p.frame, out double t) && t >= start && t <= end && (!ball || Math.Abs(t-p.x) < .002))
+                            copy.points.Add(new ChartPoint { frame = p.frame, x = 100*(t-start.Value)/(end.Value-start.Value),
+                                y = ball ? p.y*100/axis : p.y, confidence = p.confidence, state = p.state, reason = p.reason,
+                                breakBefore = p.breakBefore || copy.points.Count > 0 && copy.points[copy.points.Count-1].frame+1 != p.frame });
+                }
+                d.charts.Add(progress);
+            }
+        }
         internal static List<DashboardChart> Build(PoseVideo a, PitchAnalysis pa, BallTrackDocument? ba,
             PoseVideo b, PitchAnalysis pb, BallTrackDocument? bb, bool filtered, bool alignedA, bool alignedB)
         {

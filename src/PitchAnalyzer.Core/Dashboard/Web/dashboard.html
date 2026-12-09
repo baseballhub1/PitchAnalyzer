@@ -4,9 +4,9 @@
 :root{--bg:#0a101b;--panel:#111c2c;--line:#233249;--text:#e8eef8;--muted:#94a5bd;--a:#48ddc2;--b:#ffb56b;--accent:#7ba9ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button,select,.file{border:1px solid var(--line);border-radius:8px;background:#19263a;color:var(--text);padding:9px 13px;cursor:pointer}button:hover:not(:disabled),.file:hover{border-color:var(--a)}button:disabled,select:disabled{opacity:.42;cursor:not-allowed}input,textarea{background:#0b1525;border:1px solid var(--line);color:var(--text);border-radius:7px;padding:9px;max-width:100%}input[type=file]{width:100%}aside{width:224px;position:fixed;inset:0 auto 0 0;padding:28px 18px;border-right:1px solid var(--line);background:#0c1523}.brand{font-size:20px;letter-spacing:-.8px;font-weight:750}.logo{display:inline-grid;place-items:center;width:29px;height:29px;border-radius:8px;background:var(--a);color:#09251e;margin-right:7px}.tagline{font-size:10px;letter-spacing:2px;color:var(--muted);margin:9px 0 36px}nav{display:grid;gap:6px}nav button{text-align:left;background:transparent;border-color:transparent;color:var(--muted)}nav button.active{background:#1a3040;color:var(--a);border-color:#2d5e62}.aside-note{position:absolute;bottom:22px;font-size:11px;color:var(--muted);max-width:180px}main{margin-left:224px;padding:26px 34px;max-width:1800px}header{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:26px}h1{font-size:28px;letter-spacing:-1px;line-height:1.3;margin:5px 0}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 9px}p{margin:8px 0}.eyebrow{letter-spacing:2px;font-size:10px;color:var(--a)}.muted,small{color:var(--muted)}.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:3px 9px;font-size:11px;white-space:nowrap}.badge.warn{color:var(--b);border-color:#695031}.badge.ok{color:var(--a)}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.notice{border-left:3px solid var(--accent);padding:11px 15px;background:#152235;color:#b9cbe5;border-radius:4px;font-size:12px;margin:15px 0}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:19px;min-width:0}.card{position:relative;overflow:hidden}.card:before{content:"";position:absolute;top:0;left:18px;width:28px;height:2px;background:var(--a)}.card h3{color:var(--muted);font-size:12px;font-weight:500}.values{display:flex;gap:18px;align-items:baseline;margin:12px 0}.number{font-size:25px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}.number.missing{font-size:16px}.card-quality{display:block;line-height:1.4;color:var(--muted);font-size:10px!important;letter-spacing:0}.number small{font-size:10px;letter-spacing:0}.a{color:var(--a)}.b{color:var(--b)}.delta{font-size:12px;color:#b8c7df;display:flex;justify-content:space-between;gap:8px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.full{grid-column:1/-1}.chart svg{width:100%;height:auto;display:block}.chart{min-height:270px}.chart small{display:block;font-size:10px}.chart .empty{height:170px;display:grid;place-items:center;color:var(--muted)}.chart-title{display:flex;justify-content:space-between;align-items:center;gap:10px}.legend{font-size:11px}.timeline{display:grid;gap:8px}.event{display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;width:100%;font-size:12px}.event strong{font-size:11px}.event span{color:var(--muted)}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}td,th{text-align:left;border-bottom:1px solid var(--line);padding:12px 10px;vertical-align:top}th{color:var(--muted);font-weight:500;white-space:nowrap}td small{display:block;min-width:160px;font-size:10px}.video-card{overflow:hidden}.video-box{aspect-ratio:16/9;background:#060b12;position:relative;overflow:hidden;border-radius:8px;margin:10px 0}.video-box video{width:100%;height:100%;object-fit:contain;transform-origin:center}.video-box .video-label{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;color:var(--muted);font-size:12px}.scrub{width:100%;accent-color:var(--a)}.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.field{display:grid;gap:6px;margin:12px 0}.setting-list{display:flex;flex-wrap:wrap;gap:16px}.hidden{display:none!important}section>p{color:var(--muted)}.section-head{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px}.button-primary{background:var(--a);color:#09261e;border-color:var(--a);font-weight:650}#message{font-size:12px;color:var(--b);min-height:24px}footer{font-size:10px;color:var(--muted);border-top:1px solid var(--line);margin-top:28px;padding-top:15px}@media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:22px}aside{width:184px}main{margin-left:184px}.grid{gap:10px}}@media(max-width:720px){aside{position:static;width:auto;padding:16px;border-right:0;border-bottom:1px solid var(--line)}.tagline,.aside-note{display:none}nav{display:flex;overflow:auto;margin-top:12px}nav button{white-space:nowrap}main{margin:0;padding:18px}header{align-items:flex-start}h1{font-size:23px}.grid,.upload-grid{grid-template-columns:1fr}.number{font-size:21px}.card{padding:14px}.values{gap:12px}.full{grid-column:auto}.toolbar{gap:6px}.toolbar button{padding:8px;font-size:12px}}@media print{aside,.toolbar,.upload-grid,#message,button{display:none!important}main{margin:0}section{display:block!important}body{background:white;color:black}.panel,.card{break-inside:avoid}}
 </style></head><body>
 <aside><div class="brand"><span class="logo">P</span>PitchAnalyzer</div><div class="tagline">PERFORMANCE ANALYSIS LAB</div><nav aria-label="주 메뉴" id="nav"></nav><div class="aside-note">LOCAL ANALYSIS<br>영상은 이 기기에 머뭅니다.<br>A <span class="a">●</span> · B <span class="b">●</span><br>2D projection / evidence scores</div></aside>
-<main><header><div><div class="eyebrow">PITCH LAB / COMPARATIVE ANALYTICS</div><h1 id="page-title">투구 분석 개요</h1><small id="subtitle"></small></div><div><span id="source-badge" class="badge warn"></span><p class="muted" style="font-size:11px">C# ENGINE · STAGE 08</p></div></header><div id="message" role="status" aria-live="polite"></div>
+<main><header><div><div class="eyebrow">PITCH LAB / COMPARATIVE ANALYTICS</div><h1 id="page-title">투구 분석 개요</h1><small id="subtitle"></small></div><div><span id="source-badge" class="badge warn"></span><p class="muted" style="font-size:11px">C# ENGINE · STAGE 09</p></div></header><div id="message" role="status" aria-live="polite"></div>
 <section id="home"><div class="section-head"><h2>핵심 지표</h2><span class="legend"><span class="a">● A</span> &nbsp; <span class="b">● B</span> &nbsp; 차이 B−A</span></div><div class="cards" id="cards"></div><div id="conditions" class="notice"></div><div class="grid" id="home-charts"></div><div class="section-head"><h2>주요 투구 이벤트</h2><small>프레임 간 분리 순간은 추정입니다.</small></div><div id="home-timeline" class="grid"></div></section>
-<section id="upload" class="hidden"><h2>분석 데이터와 영상 선택</h2><p>원본 관절 JSON은 로컬 C# 서버가 분석합니다. 동영상 선택은 이 브라우저의 로컬 재생에만 사용합니다.</p><div class="upload-grid"><div class="panel"><h3 class="a">A 투구</h3><label class="field">관절 JSON<input id="pose-a" type="file" accept=".json"></label><label class="field">공 추적 JSON · 선택<input id="ball-a" type="file" accept=".json"></label><label class="field">로컬 영상 · 서버로 전송하지 않음<input id="video-a" type="file" accept="video/*"></label><label class="field">투구 손<select id="hand-a"><option value="">JSON 설정 사용</option><option value="Right">우완</option><option value="Left">좌완</option></select></label></div><div class="panel"><h3 class="b">B 투구</h3><label class="field">관절 JSON<input id="pose-b" type="file" accept=".json"></label><label class="field">공 추적 JSON · 선택<input id="ball-b" type="file" accept=".json"></label><label class="field">로컬 영상 · 서버로 전송하지 않음<input id="video-b" type="file" accept="video/*"></label><label class="field">투구 손<select id="hand-b"><option value="">JSON 설정 사용</option><option value="Right">우완</option><option value="Left">좌완</option></select></label></div></div><div class="toolbar" style="margin-top:16px"><label><input id="filtered" type="checkbox"> 보정 결과</label><button id="analyze" class="button-primary">C# 엔진으로 A/B 분석</button><button id="demo">가상 데이터 다시 불러오기</button></div><div class="notice">오프라인 HTML에서는 C#에서 저장한 대시보드 JSON을 불러올 수 있습니다. 원본 관절 JSON을 새로 분석하려면 로컬 서버를 실행하세요.</div><label class="field">C# 대시보드 JSON 불러오기<input id="snapshot-file" type="file" accept=".json"></label></section>
+<section id="upload" class="hidden"><h2>분석 데이터와 영상 선택</h2><p>영상은 로컬에서 재생합니다. 관절 JSON이 없으면 이 컴퓨터의 분석 서버로 전송합니다.</p><div class="upload-grid"><div class="panel"><h3 class="a">A 투구</h3><label class="field">관절 JSON<input id="pose-a" type="file" accept=".json"></label><label class="field">공 추적 JSON · 선택<input id="ball-a" type="file" accept=".json"></label><label class="field">로컬 영상<input id="video-a" type="file" accept="video/*"></label><label class="field">투구 손<select id="hand-a"><option value="">JSON 설정 사용</option><option value="Right">우완</option><option value="Left">좌완</option></select></label></div><div class="panel"><h3 class="b">B 투구</h3><label class="field">관절 JSON<input id="pose-b" type="file" accept=".json"></label><label class="field">공 추적 JSON · 선택<input id="ball-b" type="file" accept=".json"></label><label class="field">로컬 영상<input id="video-b" type="file" accept="video/*"></label><label class="field">투구 손<select id="hand-b"><option value="">JSON 설정 사용</option><option value="Right">우완</option><option value="Left">좌완</option></select></label></div></div><div class="toolbar" style="margin-top:16px"><label><input id="filtered" type="checkbox"> 보정 결과</label><button id="analyze" class="button-primary">C# 엔진으로 A/B 분석</button><button id="demo">가상 데이터 다시 불러오기</button></div><div class="notice">오프라인 HTML에서는 C#에서 저장한 대시보드 JSON을 불러올 수 있습니다. 원본 관절 JSON을 새로 분석하려면 로컬 서버를 실행하세요.</div><label class="field">C# 대시보드 JSON 불러오기<input id="snapshot-file" type="file" accept=".json"></label></section>
 <section id="compare" class="hidden"><h2>A/B 영상 비교</h2><div class="grid"><div class="panel video-card"><h3 class="a">A 투구</h3><div class="video-box"><video id="va" controls playsinline></video><div id="empty-a" class="video-label">영상 업로드 메뉴에서 로컬 영상 선택</div></div><div class="toolbar"><button id="individual-a">A 재생/일시 정지</button><button id="prev-a">−1 프레임</button><button id="next-a">+1 프레임</button></div></div><div class="panel video-card"><h3 class="b">B 투구</h3><div class="video-box"><video id="vb" controls playsinline></video><div id="empty-b" class="video-label">영상 업로드 메뉴에서 로컬 영상 선택</div></div><div class="toolbar"><button id="individual-b">B 재생/일시 정지</button><button id="prev-b">−1 프레임</button><button id="next-b">+1 프레임</button></div></div></div><div class="panel" style="margin-top:16px"><div class="toolbar"><select id="sync" aria-label="동기화 모드"></select><select id="rate" aria-label="재생 속도"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button id="play-both">A/B 동시 재생</button><button id="pause-both">동시 일시 정지</button><label>확대 <input id="zoom" type="range" min="1" max="3" step=".1" value="1"></label></div><input id="scrub" class="scrub" type="range" min="0" max="200" value="0" aria-label="동기화 위치"><p id="sync-position" class="muted"></p><small>진행률 모드는 A 동작 길이를 재생 기준으로 정렬하며 실제 시간의 동일 배속 비교가 아닙니다. 스켈레톤·공·관절 영상 오버레이는 Unity 앱에서 제공합니다. 이 미리보기의 영상은 로컬 재생용입니다.</small></div><div id="compare-timeline" class="grid" style="margin-top:16px"></div><div id="compare-charts" class="grid" style="margin-top:16px"></div></section>
 <section id="joints" class="hidden"><h2>관절 분석</h2><p>원본/보정 결과와 누락 상태를 그대로 표시합니다. 점선은 보간입니다.</p><div id="joint-charts" class="grid"></div></section>
 <section id="ball" class="hidden"><h2>야구공 분석</h2><div class="notice">실제 야구공 검출 성능 미검증. 보정된 구속은 확인된 평면/시간/식별 조건에서만 표시합니다.</div><div id="ball-charts" class="grid"></div></section>
@@ -23,7 +23,145 @@ function timeline(id){$(id).replaceChildren();for(const slot of ['a','b']){const
 function details(){const table=el('table');const head=el('tr');for(const t of ['분석 항목','A','B','차이 B−A'])head.append(el('th',t));table.append(head);for(const m of data.metrics.filter(m=>$('metric-filter').value==='all'||m.group===$('metric-filter').value)){const tr=el('tr');tr.append(el('td',m.label));for(const v of [m.a,m.b,m.difference]){const td=el('td',value(v));td.append(el('small',quality(v)),el('small',v.reason||v.limitation));tr.append(td)}table.append(tr)}$('details').replaceChildren(table)}$('metric-filter').onchange=details;
 const NS='http://www.w3.org/2000/svg';function svg(tag,attrs,text){const n=document.createElementNS(NS,tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n}function chart(c){const panel=el('article',undefined,'panel chart');panel.dataset.chart=c.id;const h=el('div',undefined,'chart-title');h.append(el('h3',c.title),el('span','A ● / B ●','legend muted'));panel.append(h);const valid=c.series.flatMap(s=>s.points).filter(p=>p.y!==null&&Number.isFinite(p.x)&&Number.isFinite(p.y));if(!valid.length){panel.append(el('div','측정 가능한 구간이 없습니다.','empty'));panel.append(el('small',c.warning));return panel}const xs=valid.map(p=>p.x),ys=valid.map(p=>p.y);let xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);if(xmin===xmax){xmin-=.5;xmax+=.5}if(ymin===ymax){ymin-=1;ymax+=1}if(c.kind==='bar'){ymin=Math.min(0,ymin);ymax=Math.max(0,ymax)}const X=x=>58+(x-xmin)/(xmax-xmin)*620,Y=y=>210-(y-ymin)/(ymax-ymin)*165;const root=svg('svg',{viewBox:'0 0 720 260',role:'img','aria-label':c.title+' · '+c.xLabel+' / '+c.yLabel});for(let i=0;i<=4;i++){const yy=45+i*165/4;root.append(svg('line',{x1:58,x2:678,y1:yy,y2:yy,stroke:'#243249'}));root.append(svg('text',{x:50,y:yy+4,fill:'#94a5bd','font-size':10,'text-anchor':'end'},number(ymax-(ymax-ymin)*i/4)));const xx=58+i*620/4;root.append(svg('text',{x:xx,y:230,fill:'#94a5bd','font-size':10,'text-anchor':'middle'},c.kind==='bar'?(i===0?'A':i===4?'B':''):number(xmin+(xmax-xmin)*i/4)))}root.append(svg('text',{x:58,y:25,fill:'#94a5bd','font-size':10},c.yLabel),svg('text',{x:370,y:253,fill:'#94a5bd','font-size':10,'text-anchor':'middle'},c.xLabel));for(const series of c.series){const color=series.slot==='A'?'#48ddc2':'#ffb56b';let previous=null;for(const p of series.points){if(p.y===null||!Number.isFinite(p.y)){previous=null;continue}const title=series.slot+' · '+p.frame+'번 · '+number(p.x)+' / '+number(p.y)+' '+c.unit+' · '+p.state+' · '+p.reason;let shape;if(c.kind==='bar')shape=svg('rect',{x:X(p.x)-38,y:Math.min(Y(p.y),Y(0)),width:76,height:Math.max(1,Math.abs(Y(0)-Y(p.y))),fill:color,rx:4});else{if(previous&&!p.breakBefore&&c.kind!=='scatter'){const line=svg('line',{x1:X(previous.x),y1:Y(previous.y),x2:X(p.x),y2:Y(p.y),stroke:color,'stroke-width':2});if(p.state==='Interpolated'||previous.state==='Interpolated')line.setAttribute('stroke-dasharray','5 4');root.append(line)}shape=svg('circle',{cx:X(p.x),cy:Y(p.y),r:c.kind==='scatter'?7:p.state==='Interpolated'?3:2,fill:p.state==='Interpolated'?'#0a101b':color,stroke:color})}shape.append(svg('title',{},title));root.append(shape);previous=p}}panel.append(root);if(c.warning)panel.append(el('small',c.warning));return panel}
 function plan(){return data.syncModes.find(p=>p.id===$('sync').value&&p.enabled)}function clearVideo(slot){const v=$(slot==="a"?"va":"vb");v.pause();if(urls[slot])URL.revokeObjectURL(urls[slot]);delete urls[slot];v.removeAttribute("src");v.load();$("video-"+slot).value="";$("empty-"+slot).classList.remove("hidden")}function detachVideos(){stopPair();clearVideo("a");clearVideo("b")}function stopPair(){playing=false;$("va").pause();$("vb").pause()}function seekPlan(index){stopPair();const p=plan();if(!p)return;const i=Math.max(0,Math.min(p.samples.length-1,Number(index))),s=p.samples[i];$('scrub').value=i;for(const [id,time]of[['va',s.timeA],['vb',s.timeB]]){const v=$(id);if(time!==null&&v.src)v.currentTime=time}$('sync-position').textContent=p.unit==='progress'?'전체 투구 진행률 '+(s.position*100).toFixed(1)+'% · 실제 시간 비교 아님':'기준 상대 시간 '+s.position.toFixed(3)+' s';$('sync-position').textContent+=' · A '+s.frameA+'번 / B '+s.frameB+'번'}$('scrub').oninput=e=>{playing=false;seekPlan(e.target.value)};$('sync').onchange=()=>{playing=false;seekPlan(0)};$('zoom').oninput=e=>{for(const id of ['va','vb'])$(id).style.transform='scale('+e.target.value+')'};for(const slot of ['a','b']){const v=$(slot==='a'?'va':'vb');$('pose-'+slot).onchange=()=>clearVideo(slot);$('video-'+slot).onchange=e=>{if(!e.target.files[0])return;if(urls[slot])URL.revokeObjectURL(urls[slot]);urls[slot]=URL.createObjectURL(e.target.files[0]);v.src=urls[slot];$('empty-'+slot).classList.add('hidden');message('로컬 '+slot.toUpperCase()+' 영상 선택 · 외부 전송 없음')};$('individual-'+slot).onclick=()=>{playing=false;if(!v.src){message('로컬 영상을 선택하세요.');return}v.playbackRate=Number($('rate').value);if(v.paused)v.play().catch(e=>message(e.message));else v.pause()};for(const[dir,delta]of[['prev',-1],['next',1]])$(dir+'-'+slot).onclick=()=>{playing=false;v.pause();const frames=data[slot].frames;if(!frames.length)return;let index=frames.reduce((best,f,i)=>Math.abs(f.playbackTime-v.currentTime)<Math.abs(frames[best].playbackTime-v.currentTime)?i:best,0);index=Math.max(0,Math.min(frames.length-1,index+delta));if(v.src)v.currentTime=frames[index].playbackTime;message(slot.toUpperCase()+' 원본 프레임 '+frames[index].frame)}}$('pause-both').onclick=stopPair; $('rate').onchange=stopPair; $('va').onended=stopPair; $('vb').onended=stopPair;$('play-both').onclick=()=>{if(playing)return;const p=plan();if(!p||!$('va').src||!$('vb').src){message('유효 동기화 모드와 A/B 로컬 영상이 필요합니다.');return}const start=p.samples[Number($('scrub').value)];$('va').currentTime=start.timeA;$('vb').currentTime=start.timeB;const rate=Number($('rate').value);$('va').playbackRate=rate*p.rateMultiplierA;$('vb').playbackRate=rate*p.rateMultiplierB;positionStart=p.samples[Number($('scrub').value)].position;playStart=performance.now();playing=true;Promise.all([$('va').play(),$('vb').play()]).catch(e=>{playing=false;message(e.message)});requestAnimationFrame(tick)};function tick(now){if(!playing)return;const p=plan();const target=positionStart+(now-playStart)/1000*Number($('rate').value)*p.positionPerPlaybackSecond;const i=p.samples.findIndex(s=>s.position>=target);if(i<0){$('pause-both').click();return}$('scrub').value=i;const s=p.samples[i];$('sync-position').textContent=(p.unit==='progress'?'진행률 '+number(s.position*100)+'% · 실제 시간 아님':'상대 시간 '+number(s.position)+' s')+' · A '+s.frameA+' / B '+s.frameB;if(Math.abs($('va').currentTime-s.timeA)>.08)$('va').currentTime=s.timeA;if(Math.abs($('vb').currentTime-s.timeB)>.08)$('vb').currentTime=s.timeB;requestAnimationFrame(tick)}
-async function api(path,body){const response=await fetch(path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!response.ok)throw Error(await response.text());return response}async function file(id,optional){const f=$(id).files[0];if(!f){if(optional)return null;throw Error('A/B 관절 JSON을 모두 선택하세요.')}return JSON.parse(await f.text())}$('analyze').onclick=async()=>{try{$('analyze').disabled=true;message('로컬 C# 분석 중…');const body={poseA:await file('pose-a'),poseB:await file('pose-b'),ballA:await file('ball-a',true),ballB:await file('ball-b',true),fileA:$('pose-a').files[0].name,fileB:$('pose-b').files[0].name,handA:$('hand-a').value,handB:$('hand-b').value,filtered:$('filtered').checked};data=await(await api('/api/analyze',body)).json();render();message('C# 분석 완료 · 30개 자세 + 16개 공 항목');navigate('home')}catch(e){message(e.message)}finally{$('analyze').disabled=!online}};$('demo').onclick=async()=>{try{detachVideos();data=await(await api('/api/demo')).json();render();message('C# 가상 결과를 불러왔습니다.')}catch(e){message(e.message)}};$('snapshot-file').onchange=async e=>{try{const next=JSON.parse(await e.target.files[0].text());validate(next);detachVideos();data=next;render();message('C# 계산 결과를 불러왔습니다. 브라우저에서 재분석하지 않았습니다.')}catch(error){message(error.message)}};
+async function api(path,body){const response=await fetch(path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!response.ok)throw Error(await response.text());return response}async function file(id,optional){const f=$(id).files[0];if(!f){if(optional)return null;throw Error('A/B 관절 JSON을 모두 선택하세요.')}return JSON.parse(await f.text())}$('demo').onclick=async()=>{try{detachVideos();data=await(await api('/api/demo')).json();render();message('C# 가상 결과를 불러왔습니다.')}catch(e){message(e.message)}};$('snapshot-file').onchange=async e=>{try{const next=JSON.parse(await e.target.files[0].text());validate(next);detachVideos();data=next;render();message('C# 계산 결과를 불러왔습니다. 브라우저에서 재분석하지 않았습니다.')}catch(error){message(error.message)}};
 for(const format of ['html','json','csv'])$('export-'+format).onclick=async()=>{try{const response=await api('/api/export/'+format,data);const url=URL.createObjectURL(await response.blob());const a=el('a');a.href=url;a.download='pitch-report.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('C#에서 익명화한 '+format.toUpperCase()+' 리포트를 저장했습니다.')}catch(e){message(e.message)}};$('save-history').onclick=async()=>{try{await api('/api/history',{dashboard:data,pitcherName:$('pitcher-name').value,notes:$('notes').value});message('로컬 기록 저장 완료');await historyList()}catch(e){message(e.message)}};async function historyList(){try{const records=await(await api('/api/history')).json();$('history-list').replaceChildren();$('history-a').replaceChildren();$('history-b').replaceChildren();for(const r of records){const b=el('button',r.createdUtc+' · '+r.pitcherName+' · '+r.analysisId.slice(0,8));b.onclick=async()=>{try{const record=await(await api('/api/history/'+r.analysisId)).json();detachVideos();data=record.dashboard;$('pitcher-name').value=record.pitcherName;$('notes').value=record.notes;render();message('저장 기록을 다시 열었습니다.');navigate('home')}catch(e){message(e.message)}};$('history-list').append(b,el('br'));for(const id of ['history-a','history-b']){const o=el('option',r.analysisId.slice(0,8)+' · '+r.pitcherName);o.value=r.analysisId;$(id).append(o)}}if(!records.length)$('history-list').textContent='저장된 분석이 없습니다.'}catch(e){message(e.message)}}$('refresh-history').onclick=historyList;$('recompare').onclick=async()=>{try{detachVideos();data=await(await api('/api/recompare',{a:$('history-a').value,b:$('history-b').value})).json();render();navigate('home');message('두 기록의 A/B 슬롯을 C# 비교 엔진으로 재비교했습니다.')}catch(e){message(e.message)}};
+const imported = {};
+let analysisReady = false;
+const qualityPanel = el('div',undefined,'grid');
+const baselinePanel = el('div',undefined,'panel table-wrap');
+$('home').insertBefore(qualityPanel,$('cards'));
+$('report').append(baselinePanel);
+function field(parent,label,id,kind='textarea'){
+    const wrapper=el('label',label,'field'), input=el(kind);
+    input.id=id;
+    wrapper.append(input);parent.append(wrapper);
+    return input;
+}
+for(const slot of ['a','b']){
+    const parent=$('pose-'+slot).closest('.panel');
+    const hint=parent.querySelector('h3');
+    hint.after(el('p','영상만 선택하면 로컬 MediaPipe 분석을 사용합니다. 기존 관절 JSON도 사용할 수 있습니다.','muted'));
+    const correction=el('details');
+    correction.append(el('summary','촬영 조건 및 좌표 수정'));
+    parent.append(correction);
+    $('hand-'+slot).options[0].textContent='자동 / JSON 설정';
+    const view=field(correction,'촬영 각도',slot+'-view','select');
+    for(const [id,name] of [['','자동'],['Front','정면'],['Side','측면'],['Rear','후면'],['Oblique','대각선'],['Unknown','미확인']]){
+        const option=el('option',name);option.value=id;view.append(option);
+    }
+    field(correction,'카메라 설정 ID (동일 설정인 영상에 같은 값)',slot+'-camera','input');
+    const aligned=field(correction,'공과 관절은 동일 영상과 타임스탬프 사용',slot+'-aligned','input');aligned.type='checkbox';
+    const identity=field(correction,'공 추적 결과에서 야구공 식별 확인',slot+'-identity','input');identity.type='checkbox';
+    const localScale=field(correction,'측면 영상에서 기준점과 착지 위치의 지면 스케일이 같음을 확인',slot+'-ground-scale','input');localScale.type='checkbox';
+    for(const [id,label,example] of [
+        ['events','주요 프레임 (이벤트, 프레임)', 'FootPlant, 42'],
+        ['joint','관절 수정 (프레임, 관절명, 정규화 X, Y)', '42, RightWrist, 0.4, 0.5'],
+        ['ball','공 좌표 수정 (프레임, 원본 픽셀 X, Y)', '42, 220, 128'],
+        ['ground','거리 기준 (투수판·홈플레이트 등, 원본 X1, Y1, X2, Y2, 거리 m)', '85, 120, 410, 170, 18.44']
+    ]){const input=field(correction,label,slot+'-'+id);input.rows=2;input.placeholder=example;}
+    correction.append(el('small','릴리스 이벤트는 EstimatedRelease를 사용하세요. 거리 기준은 두 점 사이의 투영 스케일입니다.'));
+    correction.onchange=()=>{if(analysisReady) runAnalysis(false);};
+    $('hand-'+slot).onchange=correction.onchange;
+    for(const id of ['video','pose','ball']) $(id+'-'+slot).addEventListener('change',()=>{analysisReady=false;});
+}
+$('filtered').onchange=()=>{if(analysisReady) runAnalysis(false);};
+function editRows(slot,id,length){
+    return $(slot+'-'+id).value.trim().split(/\r?\n/).filter(s=>s.trim()).map(line=>{
+        const values=line.split(',').map(s=>s.trim());
+        if(values.length!==length||values.some(v=>!v))throw Error(slot.toUpperCase()+' · '+id+' 입력 형식을 확인하세요.');
+        return values;
+    });
+}
+function numeric(s){
+    const n=Number(s);
+    if(!Number.isFinite(n))throw Error('유한한 숫자를 입력하세요.');
+    return n;
+}
+async function inputs(slot){
+    const poseFile=$('pose-'+slot).files[0], clip=$('video-'+slot).files[0];
+    if(!poseFile&&!clip)throw Error(slot.toUpperCase()+' 영상 또는 관절 JSON을 선택하세요.');
+    let extracted;
+    if(!poseFile){
+        if(imported[slot]?.clip===clip)extracted=imported[slot].data;
+        else{
+            const form=new FormData();form.append('video',clip);
+            const response=await fetch('/api/video',{method:'POST',body:form});
+            if(!response.ok)throw Error(await response.text());
+            extracted=await response.json();imported[slot]={clip,data:extracted};
+        }
+    }
+    const ground=editRows(slot,'ground',5);
+    if(ground.length>1)throw Error('슬롯마다 거리 기준 한 줄을 입력하세요.');
+    const [x1,y1,x2,y2,meters]=ground.length?ground[0].map(numeric):[];
+    return {
+        pose:extracted?.pose??await file('pose-'+slot),
+        ball:await file('ball-'+slot,true)??extracted?.ball??null,
+        name:(clip??poseFile).name,hand:$('hand-'+slot).value,
+        manual:editRows(slot,'events',2).map(([phase,frame])=>({phase,frame:numeric(frame)})),
+        edit:{
+            view:$(slot+'-view').value||null,cameraId:$(slot+'-camera').value.trim()||null,
+            aligned:$(slot+'-aligned').checked||Boolean(extracted&&!$('ball-'+slot).files[0]),
+            verifyBallIdentity:$(slot+'-identity').checked,
+            joints:editRows(slot,'joint',4).map(([frame,joint,x,y])=>({frame:numeric(frame),joint,x:numeric(x),y:numeric(y)})),
+            ball:editRows(slot,'ball',3).map(([frame,x,y])=>({frame:numeric(frame),x:numeric(x),y:numeric(y)})),
+            ground:ground.length?{x1,y1,x2,y2,meters,sameLocalGroundScale:$(slot+'-ground-scale').checked}:null
+        }
+    };
+}
+let analyzing=false, queued=false;
+async function runAnalysis(goHome){
+    if(!online)return;
+    if(analyzing){queued=true;return;}
+    analyzing=true;
+    try{
+        $('analyze').disabled=true;message('로컬 분석 중…');
+        const a=await inputs('a'), b=await inputs('b');
+        const body={poseA:a.pose,poseB:b.pose,ballA:a.ball,ballB:b.ball,fileA:a.name,fileB:b.name,
+            handA:a.hand,handB:b.hand,manualA:a.manual,manualB:b.manual,editA:a.edit,editB:b.edit,filtered:$('filtered').checked};
+        data=await(await api('/api/analyze',body)).json();
+        analysisReady=true;render();message('C# 분석 완료 · A/B');
+        if(goHome)navigate('home');
+    }catch(e){message(e.message);}
+    finally{
+        analyzing=false;$('analyze').disabled=!online;
+        if(queued){queued=false;runAnalysis(false);}
+    }
+}
+$('analyze').onclick=()=>runAnalysis(true);
+const renderStageEight=render;
+render=function(){
+    renderStageEight();
+    qualityPanel.replaceChildren();baselinePanel.replaceChildren();
+    const fraction=v=>v==null?'—':number(v*100)+'%';
+    for(const slot of ['a','b']){
+        const q=data[slot].captureQuality;if(!q)continue;
+        const box=el('article',undefined,'panel');
+        box.append(el('h3',slot.toUpperCase()+' 분석 품질 · '+q.overall),
+            el('p','촬영 각도 '+q.cameraView+' · '+data[slot].hand+' · '+q.handEvidence),
+            el('p','관절 인식 '+fraction(q.jointDetection)+' · 유효 프레임 '+fraction(q.validFrames)+' · 관절 보간 '+fraction(q.poseInterpolated)),
+            el('p','공 직접 검출 '+fraction(q.ballDetection)+' · 추적 '+fraction(q.ballTracking)+' · 공 보간 '+fraction(q.ballInterpolated)),
+            el('p','릴리스 근거 (0–1) '+number(q.releaseEvidence)+' · FPS '+number(q.nominalFps)+' / PTS '+number(q.timestampFps)),
+            el('p','거리 보정 · '+q.calibration));
+        if(q.groundReferenceMetersPerPixel!=null)box.append(el('p','입력한 두 점의 투영 스케일 '+q.groundReferenceMetersPerPixel.toPrecision(4)+' m/px'));
+        if(q.projectedStrideMeters!=null)box.append(el('p','지면 투영 보폭 추정 '+number(q.projectedStrideMeters)+' m'));
+        for(const warning of q.warnings??[])box.append(el('p',warning,'notice'));
+        qualityPanel.append(box);
+    }
+    baselinePanel.classList.toggle('hidden',!data.beforeCorrection);
+    if(data.beforeCorrection){
+        baselinePanel.append(el('h3','보정 전후 측정값'));
+        const table=el('table'), head=el('tr');
+        for(const title of ['지표','A 보정 전','A 보정 후','B 보정 전','B 보정 후'])head.append(el('th',title));
+        table.append(head);
+        const previous=new Map(data.beforeCorrection.map(row=>[row.id,row]));
+        for(const row of data.metrics){
+            const before=previous.get(row.id);if(!before)continue;
+            const tr=el('tr');tr.append(el('td',row.label));
+            for(const v of [before.a,row.a,before.b,row.b]){const td=el('td',value(v));td.append(el('small',v.reason));tr.append(td);}
+            table.append(tr);
+        }
+        baselinePanel.append(table);
+    }
+};
 render();if(!online)message('오프라인 독립 HTML · 그래프/상세/타임라인/결과 JSON 불러오기 사용 가능 · 새 분석·기록 저장·내보내기는 로컬 C# 서버에서 사용하세요.');if(online)api("/api/demo").then(r=>r.json()).then(d=>{data=d;render()}).catch(e=>message(e.message));window.pitchDashboard={getData:()=>data,navigate};})();
 </script></body></html>

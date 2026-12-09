@@ -40,8 +40,17 @@ namespace PitchAnalyzer.Core.Analysis
             bool handSpecified = video.Metadata.ThrowingHand == ThrowingHand.Left || video.Metadata.ThrowingHand == ThrowingHand.Right;
             if (!handSpecified) diagnostics.Add("Select right or left throwing hand.");
             var joints = new PitchJoints(video.Metadata.ThrowingHand);
-            var filtered = LandmarkSmoother.Smooth(raw, settings);
-            if (mediaPipe) LandmarkSmoother.FillShortGaps(raw, filtered, settings);
+            var filterInput = raw;
+            if (sourceFrames.Any(f => f.CameraOffsetX != 0 || f.CameraOffsetY != 0) &&
+                sourceFrames.All(f => Math.Abs(f.CameraOffsetX) < metadata.Width && Math.Abs(f.CameraOffsetY) < metadata.Height))
+            {
+                filterInput = sourceFrames.Select((f, i) => CoordinateNormalizer.Convert(f, times[i], metadata, settings, stabilize: true)).ToArray();
+                if (mediaPipe) PoseContinuity.Check(filterInput, metadata, settings, new List<string>());
+                diagnostics.Add("Filtered coordinates compensate estimated camera translation. Camera rotation and parallax remain unresolved.");
+            }
+            var filtered = LandmarkSmoother.Smooth(filterInput, settings);
+            if (mediaPipe) LandmarkSmoother.FillShortGaps(filterInput, filtered, settings);
+            var filteredStanding = filterInput == raw ? standing : LegLiftAnalyzer.FindReference(filterInput, metadata, settings, requestedReference, mediaPipe);
             Frame? detectorReference = standing?.Frame ??
                 (requestedReference.HasValue
                     ? Array.Find(raw, f => f.Number == requestedReference) : raw.FirstOrDefault(f => !f.Rejected && f.Points.Count > 0));
@@ -70,7 +79,9 @@ namespace PitchAnalyzer.Core.Analysis
             PitchingMetrics Measure(Frame[] frames)
             {
                 if (handSpecified)
-                    return AnalyzeFrames(frames, joints, standing, detectorReference, manualFrames, video);
+                    return AnalyzeFrames(frames, joints, frames == filtered ? filteredStanding : standing,
+                        frames == filtered && filterInput != raw ? filteredStanding?.Frame ?? Array.Find(filterInput, f => f.Number == detectorReference?.Number) : detectorReference,
+                        manualFrames, video);
                 var events = Enum.GetValues(typeof(PitchingPhase)).Cast<PitchingPhase>().ToDictionary(
                     p => p, p => new PitchingEvent(p, null, null, null, false, "Throwing hand unavailable."));
                 var missing = AnalyzeFrames(Array.Empty<Frame>(), joints, null, null, manualFrames, video);

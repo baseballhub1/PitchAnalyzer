@@ -108,7 +108,7 @@ if args.video_smoke:
                 yield image, index / fps
         encode_images(output, images(), 640, 240, fps)
         click("영상 업로드")
-        call("upload", "--element", element("로컬 영상 · 서버로 전송하지 않음", index=slot), "--files", output)
+        call("upload", "--element", element("로컬 영상", index=slot), "--files", output)
     click("투구 비교")
     eventually("document.querySelector('#va').readyState>=2 && document.querySelector('#vb').readyState>=2")
     check("different-FPS local H.264 decode", "document.querySelector('#va').videoWidth===640 && document.querySelector('#vb').videoWidth===640")

@@ -46,8 +46,21 @@ namespace PitchAnalyzer.Core.BallTracking
                     var a = distances[i - 1]; var b = distances[i]; var c = distances[i + 1];
                     double dt = Time(track, b.frame) - Time(track, a.frame);
                     if (a.distance.HasValue && a.distance <= options.nearWristPixels) lastNear = i-1;
+                    if (options.allowOccludedBracket && !a.distance.HasValue && lastNear >= 0 && i-lastNear <= 3 &&
+                        b.distance >= options.separatedWristPixels && c.distance > b.distance &&
+                        c.frame.frameNumber == b.frame.frameNumber+1 && b.frame.frameNumber-distances[lastNear].frame.frameNumber == i-lastNear &&
+                        Time(track, c.frame)-Time(track,b.frame) <= .05)
+                    {
+                        var near = distances[lastNear];
+                        double from = Time(track,near.frame), to = Time(track,b.frame);
+                        if (to-from <= .09 && Distance(b.frame.x!.Value-near.frame.x!.Value,b.frame.y!.Value-near.frame.y!.Value)/(to-from) >= 50)
+                            return new BallReleaseResult { status = "BallTrackBasedEstimate", frame = b.frame.frameNumber,
+                                timestampSeconds = to, bracketStartSeconds = from, bracketEndSeconds = to,
+                                confidence = Math.Min(.55, Math.Min(near.frame.confidence, Math.Min(b.frame.confidence,c.frame.confidence))),
+                                reason = "Observed near-wrist and departing ball bracket a short occlusion. Timestamp is the first observed separated frame." };
+                    }
                     if (!a.distance.HasValue || !b.distance.HasValue || b.frame.frameNumber != a.frame.frameNumber+1 || dt <= 0 || dt > .05)
-                    { lastNear = -1; continue; }
+                    { if (!options.allowOccludedBracket) lastNear = -1; continue; }
                     if (!a.distance.HasValue || !b.distance.HasValue || !c.distance.HasValue ||
                         b.frame.frameNumber != a.frame.frameNumber + 1 || c.frame.frameNumber != b.frame.frameNumber + 1 ||
                         dt <= 0 || dt > .05 || Time(track, c.frame) - Time(track, b.frame) > .05 ||

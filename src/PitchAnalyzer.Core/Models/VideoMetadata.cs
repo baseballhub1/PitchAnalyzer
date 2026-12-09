@@ -14,6 +14,8 @@ namespace PitchAnalyzer.Core.Models
         public int ClockwiseRotationToUprightDegrees { get; set; }
         public bool HorizontallyMirroredAfterRotation { get; set; }
         public string? CameraSetupId { get; set; }
+        public string? CameraView { get; set; }
+        public string? HandEvidence { get; set; }
         public int? StandingReferenceFrame { get; set; }
         public double? ReferenceTopY { get; set; }
         public double? ReferenceGroundY { get; set; }

@@ -19,6 +19,20 @@ namespace PitchAnalyzer.Core.Utilities
                 foreach (var landmark in center.Points)
                 {
                     if (center.Manual.Contains(landmark.Key)) { output.Points.Add(landmark.Key, landmark.Value); continue; }
+                    if (i > 0 && i + 1 < raw.Length && TimingAnalyzer.Step(raw, i, settings) is double before &&
+                        TimingAnalyzer.Step(raw, i+1, settings) is double after && before+after <= settings.InterpolationSeconds &&
+                        raw[i-1].Points.TryGetValue(landmark.Key, out var left) && raw[i+1].Points.TryGetValue(landmark.Key, out var right) &&
+                        !raw[i-1].Manual.Contains(landmark.Key) && !raw[i+1].Manual.Contains(landmark.Key) &&
+                        landmark.Key != LandmarkType.LeftWrist && landmark.Key != LandmarkType.RightWrist &&
+                        landmark.Key != LandmarkType.LeftElbow && landmark.Key != LandmarkType.RightElbow &&
+                        (right-left).Length < .035 && (landmark.Value-left).Length > .09 && (landmark.Value-right).Length > .09)
+                    {
+                        double t = before/(before+after);
+                        output.Points.Add(landmark.Key, new Point(left.X+(right.X-left.X)*t, left.Y+(right.Y-left.Y)*t,
+                            Math.Min(left.Confidence, right.Confidence)*.8));
+                        output.Interpolated.Add(landmark.Key);
+                        continue;
+                    }
                     double x = landmark.Value.X, y = landmark.Value.Y, weightSum = 1;
                     double confidence = landmark.Value.Confidence;
                     for (int direction = -1; direction <= 1; direction += 2)
