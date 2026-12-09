@@ -1,0 +1,4 @@
+numpy>=2.0,<3
+opencv-python-headless>=4.10,<6
+av>=14,<18
+pytest>=8,<10

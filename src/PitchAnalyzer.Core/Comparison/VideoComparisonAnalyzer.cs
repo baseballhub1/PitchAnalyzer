@@ -13,7 +13,7 @@ namespace PitchAnalyzer.Core.Comparison
             Metric.RelativeStride, Metric.EstimatedReleaseElbowAngle, Metric.EstimatedReleaseTorsoTilt
         };
 
-        public ComparisonResult Compare(PitchAnalysis a, PitchAnalysis b, bool useFilteredData = false)
+        public ComparisonResult Compare(PitchAnalysis a, PitchAnalysis b, bool useFilteredData = false, bool includeAllMetrics = false)
         {
             if (a == null) throw new ArgumentNullException(nameof(a));
             if (b == null) throw new ArgumentNullException(nameof(b));
@@ -21,6 +21,7 @@ namespace PitchAnalyzer.Core.Comparison
             var valuesB = (useFilteredData ? b.Filtered : b.Raw).Values;
             var selected = a.Source == PoseDataSource.MediaPipe && b.Source == PoseDataSource.MediaPipe
                 ? Metrics.Concat(new[] { Metric.EstimatedReleaseArmAngle }) : Metrics;
+            if (includeAllMetrics) selected = Enum.GetValues(typeof(Metric)).Cast<Metric>();
             var rows = selected.Select(metric => new ComparisonRow(metric, valuesA[metric], valuesB[metric])).ToArray();
             string? warning = string.IsNullOrWhiteSpace(a.CameraSetupId) || string.IsNullOrWhiteSpace(b.CameraSetupId) ||
                 !string.Equals(a.CameraSetupId, b.CameraSetupId, StringComparison.Ordinal)

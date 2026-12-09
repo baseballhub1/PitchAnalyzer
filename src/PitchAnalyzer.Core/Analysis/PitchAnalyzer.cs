@@ -30,7 +30,7 @@ namespace PitchAnalyzer.Core.Analysis
                     diagnostics.Add($"Motion continuity unavailable at frame {raw[i].Number}.");
 
             var metadata = video.Metadata;
-            bool mediaPipe = video.Source == PoseDataSource.MediaPipe;
+            bool mediaPipe = UsesProductionDetection(video);
             if (mediaPipe) PoseContinuity.Check(raw, metadata, settings, diagnostics);
             manualFrames ??= new Dictionary<PitchingPhase, int>();
             int? requestedReference = manualFrames.TryGetValue(PitchingPhase.StandingReference, out int referenceFrame)
@@ -52,9 +52,20 @@ namespace PitchAnalyzer.Core.Analysis
                     .Select(joint => new PointCorrection(f.Number, joint,
                         f.Points[joint].X / aspect, f.Points[joint].Y, f.Interpolated.Contains(joint))))
                 .ToArray();
-            return new PitchAnalysis(video.Source, video.Metadata.CameraSetupId, Measure(raw), Measure(filtered),
+            var analysis = new PitchAnalysis(video.Source, video.Metadata.CameraSetupId, Measure(raw), Measure(filtered),
                 diagnostics.AsReadOnly(), filtered.SelectMany(f => f.Interpolated.Select(joint => (f.Number, joint))).ToArray(),
                 corrections, TimingBasis(video));
+            analysis.JointQuality = Array.AsReadOnly(QualityAnalyzer.Joints(raw));
+            if (handSpecified)
+            {
+                analysis.RawAngles = Array.AsReadOnly(QualityAnalyzer.Angles(raw, joints));
+                analysis.FilteredAngles = Array.AsReadOnly(QualityAnalyzer.Angles(filtered, joints));
+                analysis.RawMotion = Array.AsReadOnly(QualityAnalyzer.Motion(raw, joints, standing, aspect));
+                analysis.FilteredMotion = Array.AsReadOnly(QualityAnalyzer.Motion(filtered, joints, standing, aspect));
+            }
+            QualityAnalyzer.Apply(analysis.Raw, raw, joints, metadata, settings);
+            QualityAnalyzer.Apply(analysis.Filtered, filtered, joints, metadata, settings);
+            return analysis;
 
             PitchingMetrics Measure(Frame[] frames)
             {
@@ -68,6 +79,9 @@ namespace PitchAnalyzer.Core.Analysis
             }
         }
 
+        private bool UsesProductionDetection(PoseVideo video) => video.Source == PoseDataSource.MediaPipe ||
+            video.Source == PoseDataSource.Synthetic && settings.UseProductionEventDetectionForSyntheticData;
+
         private static string? TimingBasis(PoseVideo video) => video.Source != PoseDataSource.MediaPipe ? null :
             video.Metadata.CaptureSpeedKnown || video.Metadata.CaptureSecondsPerPlaybackSecond != 1
                 ? "capture time" : "playback time";
@@ -75,7 +89,7 @@ namespace PitchAnalyzer.Core.Analysis
         private PitchingMetrics AnalyzeFrames(Frame[] frames, PitchJoints joints, StandingReference? standing,
             Frame? detectorReference, IReadOnlyDictionary<PitchingPhase, int> manualFrames, PoseVideo video)
         {
-            bool mediaPipe = video.Source == PoseDataSource.MediaPipe;
+            bool mediaPipe = UsesProductionDetection(video);
             var metadata = video.Metadata;
             var events = new PitchingEventDetector(frames, joints, settings).Detect(detectorReference, manualFrames, mediaPipe);
             var start = events[PitchingPhase.Start];
@@ -181,7 +195,10 @@ namespace PitchAnalyzer.Core.Analysis
                 [Metric.ReleaseImageY] = ImageCoordinate(false),
                 [Metric.ReleasePelvisOffsetX] = CenterOffset(true, true),
                 [Metric.ReleaseShoulderCenterOffsetX] = CenterOffset(false, true),
-                [Metric.ReleaseShoulderCenterOffsetY] = CenterOffset(false, false)
+                [Metric.ReleaseShoulderCenterOffsetY] = CenterOffset(false, false),
+                [Metric.ReleaseShoulderLineAngle] = Release(AngleAnalyzer.BodyLine(releaseFrame, LandmarkType.LeftShoulder, LandmarkType.RightShoulder)),
+                [Metric.ReleasePelvisLineAngle] = Release(AngleAnalyzer.BodyLine(releaseFrame, LandmarkType.LeftHip, LandmarkType.RightHip)),
+                [Metric.ReleaseShoulderPelvisSeparation] = Release(AngleAnalyzer.Separation(releaseFrame))
             });
         }
     }

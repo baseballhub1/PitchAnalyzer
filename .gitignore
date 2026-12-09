@@ -3,6 +3,10 @@ obj/
 .vs/
 TestResults/
 *.user
+.venv-stage7/
+__pycache__/
+.pytest_cache/
+*.pyc
 
 /BuildLogs/
 /UnityProject/Library/

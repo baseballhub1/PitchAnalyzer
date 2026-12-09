@@ -98,6 +98,12 @@ namespace PitchAnalyzer.Unity.Editor
                         throw new InvalidOperationException("Video slots overlap.");
                 }
                 else Debug.LogWarning("Batch graphics surface unavailable. Verify geometry in Game view.");
+                if (!app.GetComponent<StageSixReviewUI>() || !app.GetComponentInChildren<AngleTimelineGraphic>())
+                    throw new InvalidOperationException("Stage 6 review panel or angle graph was not created.");
+                var review = new PitchAnalyzer.Core.Presentation.ComparisonViewModel(result.A, result.B);
+                if (review.Comparison.Rows.Count != Enum.GetValues(typeof(Metric)).Length ||
+                    result.A.RawAngles.Count == 0 || result.A.Raw.Values.Any(v => v.Value.Quality == null))
+                    throw new InvalidOperationException("Stage 6 measurements, quality or graph data missing.");
                 Finish(null);
             }
             catch (Exception ex) { Finish(ex); }

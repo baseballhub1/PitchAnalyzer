@@ -23,6 +23,8 @@ namespace PitchAnalyzer.Unity
         private Button modelButton, cancelButton;
         private PoseModel model = PoseModel.Full;
         private PoseVideo clipA, clipB;
+        public PoseVideo VideoA => clipA;
+        public PoseVideo VideoB => clipB;
         private int rotationA, rotationB;
         public AppAnalysisState State { get; private set; }
         public ComparisonResult LastResult { get; private set; }
@@ -48,6 +50,10 @@ namespace PitchAnalyzer.Unity
         {
             if (Ready)
             {
+                gameObject.AddComponent<StageSixReviewUI>().Configure(this, slotA, slotB, table.transform);
+                gameObject.AddComponent<BallTrackingPanel>().Configure(slotA, slotB, table.transform);
+                if (!GetComponent<DashboardUI>()) gameObject.AddComponent<DashboardUI>();
+                GetComponent<DashboardUI>().Configure(this, slotA, slotB, table.transform);
                 comparisonButton.onClick.AddListener(RunVideos);
                 modelButton = ActionButton("Pose Model", "모델 · Full", () =>
                 {
@@ -82,11 +88,11 @@ namespace PitchAnalyzer.Unity
             {
                 await Task.Yield();
                 token.ThrowIfCancellationRequested();
-                var controller = new AnalysisController();
                 var provider = new SamplePoseProvider();
-                var a = await controller.AnalyzeAsync(provider, SamplePoseProvider.SampleA, "A", report, token);
-                var b = await controller.AnalyzeAsync(provider, SamplePoseProvider.SampleB, "B", report, token);
-                return (a, b, "가상 데이터", (Action)null);
+                var va = await provider.LoadAsync(SamplePoseProvider.SampleA, token);
+                var vb = await provider.LoadAsync(SamplePoseProvider.SampleB, token);
+                var result = await Analyze(va, vb, null, null, token);
+                return (result.A, result.B, "가상 데이터", (Action)(() => { clipA = va; clipB = vb; }));
             }, "가상 데이터");
         }
 

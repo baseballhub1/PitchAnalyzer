@@ -27,6 +27,9 @@ namespace PitchAnalyzer.Core.Models
         public double? TimestampSeconds { get; }
         public string? Basis { get; }
         public bool IsManual { get; }
+        public MeasurementQuality? Quality { get; internal set; }
+        public string? Limitation { get; internal set; }
+        public MeasurementStatus Status => Quality?.Status ?? (Success ? MeasurementStatus.Measured : MeasurementStatus.Unavailable);
         internal MeasurementResult At(double? timestamp, bool manual, string? basis = null) =>
             Success ? new MeasurementResult(Value!.Value, Unit, FrameNumber, Confidence, timestamp, basis ?? Basis, manual || IsManual) : this;
         public bool Success => Value.HasValue;

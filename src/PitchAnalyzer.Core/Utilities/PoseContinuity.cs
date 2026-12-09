@@ -59,7 +59,8 @@ namespace PitchAnalyzer.Core.Utilities
                 var remove = new List<LandmarkType>();
                 foreach (var point in frame.Points)
                     if (!frame.Manual.Contains(point.Key) && before.Points.TryGetValue(point.Key, out var a) &&
-                        after.Points.TryGetValue(point.Key, out var b) && (a - b).Length < .045 &&
+                        after.Points.TryGetValue(point.Key, out var b) &&
+                        (a - b).Length < Math.Max(.045, (after.Time - before.Time)!.Value * 1.2) &&
                         (point.Value - a).Length > .14 && (point.Value - b).Length > .14) remove.Add(point.Key);
                 foreach (var id in remove) frame.Points.Remove(id);
                 spikes += remove.Count;

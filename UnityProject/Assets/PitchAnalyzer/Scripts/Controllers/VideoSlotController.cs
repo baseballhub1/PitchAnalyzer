@@ -47,6 +47,18 @@ namespace PitchAnalyzer.Unity
         public VideoPlayer Player => player;
         public Texture DisplayedTexture => picture.texture;
         public IReadOnlyDictionary<PitchingPhase, int> ManualFrames => edits;
+        public void SetSkeletonVisible(bool visible) { if (overlay) overlay.gameObject.SetActive(visible); }
+        public bool SeekToEvent(PitchingPhase selected, bool filtered)
+        {
+            if (busy || seeking || video == null || analysis == null) return false;
+            var events = (filtered ? analysis.Filtered : analysis.Raw).Events;
+            if (!events.TryGetValue(selected, out var value) || !value.FrameNumber.HasValue) return false;
+            int index = video.Frames.FindIndex(f => f.FrameNumber == value.FrameNumber.Value);
+            if (index < 0) return false;
+            if (player.isPlaying) player.Pause();
+            InspectFrame(index);
+            return true;
+        }
         public void Configure(Text label) => stateLabel = label;
 
         private void Awake()
@@ -197,6 +209,7 @@ namespace PitchAnalyzer.Unity
 
         private void ResetAnalysis(bool keepPicture = false)
         {
+            ClearBallTracking();
             CancelInspection();
             video = null;
             analysis = null;
@@ -225,6 +238,7 @@ namespace PitchAnalyzer.Unity
             foreach (var item in edits) applied.Add(item.Key, item.Value);
             video = value;
             analysis = measurements;
+            ReanalyzeBall();
             containerRotation = sourceRotation;
             if (State == VideoSlotState.Ready && !inspecting) UpdatePicture();
             ShowAtTime();
@@ -436,6 +450,8 @@ namespace PitchAnalyzer.Unity
                 : -1;
             var metadata = video?.Metadata;
             overlay.Show(lastFrame >= 0 ? video.Frames[lastFrame] : null, metadata?.ClockwiseRotationToUprightDegrees ?? 0, Mirror);
+            UpdateBallOverlay();
+            UpdateDashboardAngles();
             if (hasFrame)
             {
                 double seconds = lastFrame < 0 ? frameTime :

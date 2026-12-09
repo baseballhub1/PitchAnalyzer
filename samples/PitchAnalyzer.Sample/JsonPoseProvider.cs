@@ -16,6 +16,13 @@ public sealed class JsonPoseProvider : IPoseProvider
     {
         using var stream = File.OpenRead(input);
         var video = await JsonSerializer.DeserializeAsync<PoseVideo>(stream, Options, cancellationToken);
+        return Validate(video);
+    }
+
+    public static PoseVideo Parse(string json) => Validate(JsonSerializer.Deserialize<PoseVideo>(json, Options));
+
+    private static PoseVideo Validate(PoseVideo? video)
+    {
         if (video is null || video.Metadata is null || video.Frames is null ||
             video.Frames.Any(f => f is null || f.ImageLandmarks is null || f.ImageLandmarks.Any(p => p is null)))
             throw new InvalidDataException("Missing or invalid JSON pose data.");
