@@ -45,9 +45,12 @@ namespace PitchAnalyzer.Core.Dashboard
             using(var reader=new StreamReader(stream??throw new InvalidOperationException("Dashboard template missing."),Encoding.UTF8))
             using(var script=typeof(DashboardReport).Assembly.GetManifestResourceStream("PitchAnalyzer.Core.Dashboard.Web.coaching.js"))
             using(var coaching=new StreamReader(script??throw new InvalidOperationException("Coaching template missing."),Encoding.UTF8))
+            using(var library=typeof(DashboardReport).Assembly.GetManifestResourceStream("PitchAnalyzer.Core.Dashboard.Web.library.js"))
+            using(var libraryReader=new StreamReader(library??throw new InvalidOperationException("Library template missing."),Encoding.UTF8))
             {
                 string json=DashboardJson.Write(DashboardJson.PublicReport(document)).Replace("<","\\u003c").Replace(">","\\u003e").Replace("&","\\u0026").Replace("\u2028","\\u2028").Replace("\u2029","\\u2029");
-                return reader.ReadToEnd().Replace("__COACHING_SCRIPT__",coaching.ReadToEnd()).Replace("__DASHBOARD_DATA__",json);
+                return reader.ReadToEnd().Replace("__COACHING_SCRIPT__",coaching.ReadToEnd())
+                    .Replace("__LIBRARY_SCRIPT__",libraryReader.ReadToEnd()).Replace("__DASHBOARD_DATA__",json);
             }
         }
         public static string Csv(DashboardDocument document)

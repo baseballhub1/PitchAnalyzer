@@ -75,6 +75,10 @@ dotnet run --project samples/PitchAnalyzer.Sample -- samples/video_a_landmarks.j
 
 종합 분석, 투구 자세, 구속 및 공 궤적, A/B 비교와 코칭 리포트를 로컬 대시보드에서 확인할 수 있습니다. 구간별 근거와 실제 영상 검증 방법은 [10단계 보고서](docs/Stage10Report.md)에 있습니다.
 
+## 11단계 선수 데이터베이스와 성장 추적
+
+로컬 대시보드에서 선수 프로필, 훈련 세션과 투구를 SQLite에 저장하고 촬영 조건별로 성장 추세를 비교할 수 있습니다. 저장 위치, 기존 결과 가져오기, 백업과 검증 방법은 [11단계 보고서](docs/Stage11Report.md)를 참고하세요.
+
 ## Unity 통합
 
 6단계는 Unity 없이도 Core·콘솔·가상 데이터 검증을 진행할 수 있습니다. Unity/Hub를 자동 설치하지 않습니다. 현재 검증 결과는 [6단계 보고서](docs/Stage6Report.md), Unity 설치 후 확인할 항목은 [검증 대기 목록](docs/PendingUnityTests.md)에 있습니다.

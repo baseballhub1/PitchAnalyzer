@@ -165,5 +165,6 @@ render=function(){
     }
 };
 __COACHING_SCRIPT__
+__LIBRARY_SCRIPT__
 render();if(!online)message('오프라인 독립 HTML · 그래프/상세/타임라인/결과 JSON 불러오기 사용 가능 · 새 분석·기록 저장·내보내기는 로컬 C# 서버에서 사용하세요.');if(online)api("/api/demo").then(r=>r.json()).then(d=>{data=d;render()}).catch(e=>message(e.message));window.pitchDashboard={getData:()=>data,navigate};})();
 </script></body></html>

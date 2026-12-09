@@ -18,6 +18,7 @@ var ball=BallTrackJson.Read(await File.ReadAllTextAsync(Path.Combine(repo,"sampl
 var engine=new Engine(new AnalysisSettings{RetainCoachingFrames=true});var pa=engine.Analyze(poseA);var pb=engine.Analyze(poseB);var br=new BallAnalyzer().Analyze(ball);
 var demo=DashboardBuilder.Build(poseA,pa,poseB,pb,ball,br,ball,br,fileA:"video_a_landmarks.json",fileB:"video_b_landmarks.json");
 demo.coaching=CoachingAnalyzer.Build(demo,poseA,pa,poseB,pb);
+demo.analysisEngine=PlayerDatabase.EngineVersion;
 demo.notice+=" 가상 관절과 공은 각각 별도 표본이며 동일 투구를 나타내지 않습니다. 손목–공 원본 정합성을 확인하지 않았습니다.";
 records[demo.analysisId]=MakeRecord(demo,new AnalysisSettings(),ball,ball,"가상 관절/공 별도 표본",poseA,poseB);
 File.WriteAllText(Path.Combine(output,"dashboard.html"),DashboardReport.Html(demo));
@@ -33,17 +34,25 @@ builder.WebHost.UseUrls("http://127.0.0.1:"+port);
 builder.WebHost.ConfigureKestrel(o=>o.Limits.MaxRequestBodySize=32*1024*1024);
 builder.Services.ConfigureHttpJsonOptions(o=>o.SerializerOptions.IncludeFields=true);
 var app=builder.Build();
+var players=new PlayerDatabase(Environment.GetEnvironmentVariable("PITCHANALYZER_DB")??
+    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PitchAnalyzer","players.sqlite"));
 app.Use(async(context,next)=>
 {
     if(context.Request.Host.Host!="127.0.0.1"&&context.Request.Host.Host!="localhost"){context.Response.StatusCode=403;return;}
+    if(context.Request.Path.StartsWithSegments("/api/library")&&context.Request.Headers["Sec-Fetch-Site"]=="cross-site"){context.Response.StatusCode=403;return;}
     string origin=context.Request.Headers.Origin.ToString();
     if(origin.Length>0&&origin!="http://"+context.Request.Host){context.Response.StatusCode=403;return;}
     context.Response.Headers["X-Content-Type-Options"]="nosniff";
-    try{await next(context);}catch(Exception e)when(e is ArgumentException or InvalidDataException or IOException or JsonException or System.Runtime.Serialization.SerializationException)
+    try{await next(context);}
+    catch(OperationCanceledException)when(context.RequestAborted.IsCancellationRequested){ }
+    catch(Microsoft.Data.Sqlite.SqliteException e)when(e.SqliteErrorCode==19)
+    {context.Response.StatusCode=409;await context.Response.WriteAsync("Invalid or conflicting player, session or record.");}
+    catch(Exception e)when(e is ArgumentException or FormatException or InvalidDataException or IOException or JsonException or Microsoft.Data.Sqlite.SqliteException or System.Runtime.Serialization.SerializationException)
     {context.Response.StatusCode=400;await context.Response.WriteAsync("Invalid input or unavailable analysis record. "+(e is JsonException?"JSON format error.":e is FileNotFoundException?"Record not found.":e.Message.Replace(repo,"[local]")));}
 });
 app.MapGet("/",()=>Results.Content(DashboardReport.Html(demo),"text/html; charset=utf-8"));
 app.MapGet("/api/demo",()=>Json(demo));
+PlayerEndpoints.Map(app,players,records,history,repo);
 app.MapPost("/api/video", async (HttpRequest request, CancellationToken cancellationToken) =>
     await VideoImport.Read(request, repo, cancellationToken));
 app.MapPost("/api/analyze",(AnalyzeRequest input)=>
@@ -65,6 +74,7 @@ app.MapPost("/api/analyze",(AnalyzeRequest input)=>
         d.a.captureQuality.projectedStrideMeters=corrected?a.ProjectedStrideMeters(ar,input.filtered):null;
         d.b.captureQuality.projectedStrideMeters=corrected?b.ProjectedStrideMeters(br,input.filtered):null;
         if(corrected)d.coaching=CoachingAnalyzer.Build(d,a.Pose,ar,b.Pose,br,input.targetB,input.samePitcher);
+        d.analysisEngine=PlayerDatabase.EngineVersion;
         return d;
     }
     var before=input.filtered||a.HasCorrections||b.HasCorrections||input.manualA.Count+input.manualB.Count>0?Build(false):null;
