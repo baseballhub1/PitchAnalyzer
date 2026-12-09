@@ -130,7 +130,8 @@ if args.coaching_smoke:
         click("A/B 비교")
         eventually("document.getElementById('va').readyState>=2 && document.getElementById('vb').readyState>=2")
         evaluate("(document.getElementById('video-coaching').checked=true,true)")
-        mixed="(()=>{const c=document.querySelector('#coaching-visual canvas');const p=c.getContext('2d').getImageData(410,360,1,1).data;return p[0]>55&&p[2]>25&&p[1]<70})()"
+        # Sample between the skeleton strokes. Two 46% video layers yield about 180 of 255 alpha.
+        mixed="(()=>{const c=document.querySelector('#coaching-visual canvas');const p=c.getContext('2d').getImageData(420,290,1,1).data;return p[0]>55&&p[2]>25&&p[1]<70&&p[3]>160&&p[3]<200})()"
         eventually(mixed)
         check("translucent overlay combines both original video frames",mixed)
         evaluate("""(()=>{const c=document.querySelector('#coaching-visual canvas');
