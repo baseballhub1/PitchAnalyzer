@@ -8,14 +8,46 @@ namespace PitchAnalyzer.Core.Dashboard
 {
     public static class DashboardReport
     {
+        public static string CoachingCsv(CoachingReport report)
+        {
+            var text=new StringBuilder("Section,Slot,Item,State,Unit,A,B,Change,FrameA,FrameB,Evidence,Basis,Rule,Review,ReferenceA,ReferenceB,ReferenceFrameA,ReferenceFrameB\r\n");
+            Row("Summary","",report.summary);
+            Row("Comparison basis","",report.comparisonBasis);
+            foreach(var limit in report.limitations)Row("Limitation","",limit);
+            foreach(var entry in new[]{("A",report.a),("B",report.b)})
+            {
+                foreach(var phase in entry.Item2.phases)
+                {
+                    Row("Phase",entry.Item1,phase.label,phase.duration.HasValue?"Observed":"Unavailable","s",phase.duration,null,null,
+                        phase.startFrame,phase.endFrame,phase.evidence,phase.basis,null,string.IsNullOrEmpty(phase.reason)?phase.observation:phase.reason);
+                    foreach(var f in phase.features)
+                        Row(phase.label,entry.Item1,f.label,f.state,f.unit,f.first,f.last,f.change,f.firstFrame,f.lastFrame,f.evidence,
+                            f.basis,"phase-observations",f.reason,f.peak,f.coverage,f.peakFrame);
+                }
+                foreach(var f in entry.Item2.findings)Finding("Finding",entry.Item1,f);
+            }
+            foreach(var f in report.comparisons)Finding("Comparison","A/B",f);
+            foreach(var f in report.candidates)Finding("Candidate","",f);
+            return text.ToString();
+
+            void Finding(string section,string slot,CoachingFinding f)=>Row(section,slot,f.label,f.state,f.unit,f.valueA,f.valueB,f.difference,
+                f.frameA,f.frameB,f.evidence,f.basis,f.rule,f.observation+" · "+f.review,f.referenceA,f.referenceB,f.referenceFrameA,f.referenceFrameB);
+            void Row(params object?[] cells)
+            {
+                var fields=Enumerable.Range(0,18).Select(i=>i>=cells.Length?"":Convert.ToString(cells[i],CultureInfo.InvariantCulture)??"");
+                text.AppendLine(string.Join(",",fields.Select(v=>"\""+v.Replace("\"","\"\"")+"\"")));
+            }
+        }
         public static string Html(DashboardDocument document)
         {
             DashboardJson.Validate(document);
             using(var stream=typeof(DashboardReport).Assembly.GetManifestResourceStream("PitchAnalyzer.Core.Dashboard.Web.dashboard.html"))
             using(var reader=new StreamReader(stream??throw new InvalidOperationException("Dashboard template missing."),Encoding.UTF8))
+            using(var script=typeof(DashboardReport).Assembly.GetManifestResourceStream("PitchAnalyzer.Core.Dashboard.Web.coaching.js"))
+            using(var coaching=new StreamReader(script??throw new InvalidOperationException("Coaching template missing."),Encoding.UTF8))
             {
                 string json=DashboardJson.Write(DashboardJson.PublicReport(document)).Replace("<","\\u003c").Replace(">","\\u003e").Replace("&","\\u0026").Replace("\u2028","\\u2028").Replace("\u2029","\\u2029");
-                return reader.ReadToEnd().Replace("__DASHBOARD_DATA__",json);
+                return reader.ReadToEnd().Replace("__COACHING_SCRIPT__",coaching.ReadToEnd()).Replace("__DASHBOARD_DATA__",json);
             }
         }
         public static string Csv(DashboardDocument document)

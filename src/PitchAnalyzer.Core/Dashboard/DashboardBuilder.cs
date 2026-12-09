@@ -72,6 +72,7 @@ namespace PitchAnalyzer.Core.Dashboard
             d.syncModes = VideoSynchronization.Build(d.a,d.b);
             d.beforeCorrection = null;
             GuardProjection(d);
+            d.coaching = CoachingAnalyzer.Recompare(d,recordA.coaching,recordB.coaching);
             return d;
         }
 

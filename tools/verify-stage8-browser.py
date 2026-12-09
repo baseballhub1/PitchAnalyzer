@@ -11,6 +11,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--page", required=True, help="Pinned Orca browser page ID")
 parser.add_argument("--url", default="http://127.0.0.1:5088")
 parser.add_argument("--video-smoke", action="store_true", help="Generate two artificial H.264 clips (requires Stage 7 Python dependencies)")
+parser.add_argument("--coaching-smoke", action="store_true", help="Exercise the Stage 10 report and overlay with fixture landmarks")
 parser.add_argument("--offline-only", action="store_true", help="Use --url file:///.../preview/dashboard.html")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
@@ -75,9 +76,9 @@ if args.offline_only:
 eventually("window.pitchDashboard && !window.pitchDashboard.getData().shareOnly")
 check("home has eight cards and 46 C# metrics", "document.querySelectorAll('#cards .card').length===8 && window.pitchDashboard.getData().metrics.length===46")
 check("visible A/B/difference confidence", "[...document.querySelectorAll('#cards .card')].every(c=>c.querySelectorAll('.card-quality').length===2 && c.querySelector('.delta small'))")
-click("관절 분석")
+click("투구 자세")
 check("nine joint graphs", "document.querySelectorAll('#joint-charts article').length===9 && !document.querySelector('#joints').classList.contains('hidden')")
-click("야구공 분석")
+click("구속 및 공 궤적")
 check("seven ball graphs", "document.querySelectorAll('#ball-charts article').length===7")
 click("종합 리포트")
 check("46 detail rows", "document.querySelectorAll('#details tr').length===47")
@@ -93,6 +94,59 @@ call("upload", "--element", element("관절 JSON", index=1), "--files", root / "
 click("C# 엔진으로 A/B 분석")
 eventually("document.querySelector('#message').textContent.includes('C# 분석 완료')")
 check("C# analyze completed and missing ball is unavailable", "window.pitchDashboard.getData().metrics.length===46 && window.pitchDashboard.getData().metrics.filter(m=>m.group==='ball').every(m=>m.a.value===null) && document.querySelector('[data-page=ball]').disabled")
+if args.coaching_smoke:
+    click("영상 업로드")
+    evaluate("""(()=>{for(const slot of ['a','b']){
+        document.getElementById(slot+'-camera').value='fixture-aligned';
+        document.getElementById(slot+'-view').value='Side';
+    }document.getElementById('target-b').checked=true;return true})()""")
+    click("C# 엔진으로 A/B 분석")
+    eventually("window.pitchDashboard.getData().coaching?.overlayAllowed===true")
+    click("코칭 리포트")
+    check("coaching report has six phases per slot and reference B",
+          "document.querySelectorAll('#coaching details').length===12 && window.pitchDashboard.getData().coaching.targetB")
+    check("coaching candidates have an evidence bound and count limit",
+          "window.pitchDashboard.getData().coaching.candidates.length<=3 && window.pitchDashboard.getData().coaching.candidates.every(f=>f.evidence>=.7)")
+    evaluate("(document.querySelector('#coaching article button').click(),true)")
+    eventually("!document.querySelector('#compare').classList.contains('hidden') && !document.querySelector('#coaching-visual canvas').hidden")
+    check("evidence jump highlights an overlay with live angle values",
+          "document.querySelector('#coaching-visual').textContent.includes('앞무릎') && window.pitchDashboard.getData().coaching.largestFrameDifference.frameA>=0")
+    if args.video_smoke:
+        import sys
+        sys.path.insert(0, str(root / "python"))
+        import numpy as np
+        from ball_tracking.video import encode_images
+        directory = root / "BuildLogs/Stage10"
+        directory.mkdir(parents=True, exist_ok=True)
+        for slot, (width, height, fps, bgr) in enumerate([
+            (1280, 800, 20, (225, 40, 5)), (1920, 1080, 30, (10, 40, 225))
+        ]):
+            output = directory / f"overlay-{slot}.mp4"
+            image = np.zeros((height, width, 3), dtype=np.uint8)
+            image[:] = bgr
+            encode_images(output, ((image, i/fps) for i in range(fps+1)), width, height, fps)
+            click("영상 업로드")
+            call("upload", "--element", element("로컬 영상", index=slot), "--files", output)
+        click("A/B 비교")
+        eventually("document.getElementById('va').readyState>=2 && document.getElementById('vb').readyState>=2")
+        evaluate("(document.getElementById('video-coaching').checked=true,true)")
+        # Sample between the skeleton strokes. Two 46% video layers yield about 180 of 255 alpha.
+        mixed="(()=>{const c=document.querySelector('#coaching-visual canvas');const p=c.getContext('2d').getImageData(420,290,1,1).data;return p[0]>55&&p[2]>25&&p[1]<70&&p[3]>160&&p[3]<200})()"
+        eventually(mixed)
+        check("translucent overlay combines both original video frames",mixed)
+        evaluate("""(()=>{const c=document.querySelector('#coaching-visual canvas');
+            window.overlayBeforeMirror=c.toDataURL();
+            document.getElementById('mirror-coaching').checked=false;return true})()""")
+        eventually("document.querySelector('#coaching-visual canvas').toDataURL()!==window.overlayBeforeMirror")
+        check("handedness mirror changes the rendered overlay",
+              "document.querySelector('#coaching-visual canvas').toDataURL()!==window.overlayBeforeMirror")
+    click("영상 업로드")
+    evaluate("(document.getElementById('b-view').value='Rear',true)")
+    click("C# 엔진으로 A/B 분석")
+    eventually("window.pitchDashboard.getData().b.captureQuality.cameraView==='Rear'")
+    click("A/B 비교")
+    check("camera mismatch blocks the coaching overlay",
+          "!window.pitchDashboard.getData().coaching.overlayAllowed && document.querySelector('#coaching-visual canvas').hidden")
 if args.video_smoke:
     import sys
     sys.path.insert(0, str(root / "python"))
@@ -109,7 +163,7 @@ if args.video_smoke:
         encode_images(output, images(), 640, 240, fps)
         click("영상 업로드")
         call("upload", "--element", element("로컬 영상", index=slot), "--files", output)
-    click("투구 비교")
+    click("A/B 비교")
     eventually("document.querySelector('#va').readyState>=2 && document.querySelector('#vb').readyState>=2")
     check("different-FPS local H.264 decode", "document.querySelector('#va').videoWidth===640 && document.querySelector('#vb').videoWidth===640")
     click("A 재생/일시 정지")
@@ -144,15 +198,15 @@ click("기록 A 슬롯 / 기록 B 슬롯 재비교")
 eventually("document.querySelector('#message').textContent.includes('재비교')")
 check("history recompare uses C#", "window.pitchDashboard.getData().metrics.length===46 && document.querySelector('#message').textContent.includes('C#')")
 check("history result detaches previous local videos", "!document.querySelector('#va').getAttribute('src') && !document.querySelector('#vb').getAttribute('src')")
-click("투구 비교")
+click("A/B 비교")
 check("six synchronization modes and progress warning", "document.querySelector('#sync').options.length===6 && window.pitchDashboard.getData().syncModes.find(p=>p.id==='Progress').unit==='progress'")
-click("홈")
+click("종합 분석")
 call("viewport", "--width", 390, "--height", 844, "--scale", 1, "--mobile")
 check("mobile layout fits viewport", "document.documentElement.scrollWidth<=window.innerWidth+1")
 call("viewport", "--width", 1440, "--height", 1000, "--scale", 1)
 shot = call("screenshot")
 checks.append({"screenshot": shot})
-path = root / "BuildLogs/Stage8/browser-checks.json"
+path = root / ("BuildLogs/Stage10/browser-checks.json" if args.coaching_smoke else "BuildLogs/Stage8/browser-checks.json")
 path.parent.mkdir(parents=True, exist_ok=True)
 path.write_text(json.dumps({"page": args.page, "checks": checks}, ensure_ascii=False, indent=2), encoding="utf-8")
 print(json.dumps({"checks": len(checks)-1, "artifact": str(path)}, ensure_ascii=True))

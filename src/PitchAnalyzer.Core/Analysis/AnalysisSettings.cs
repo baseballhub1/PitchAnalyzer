@@ -4,6 +4,7 @@ namespace PitchAnalyzer.Core.Analysis
     {
         // Explicitly exercise the real-video heuristics without mislabelling fixture provenance.
         public bool UseProductionEventDetectionForSyntheticData { get; set; }
+        public bool RetainCoachingFrames { get; set; }
         public double MinConfidence { get; set; } = .5;
         public double InterpolationSeconds { get; set; } = .09;
         public double MaximumTorsoShiftPerSecond { get; set; } = 3;

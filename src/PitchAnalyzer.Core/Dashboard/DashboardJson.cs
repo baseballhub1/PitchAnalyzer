@@ -43,6 +43,25 @@ namespace PitchAnalyzer.Core.Dashboard
             }
             foreach(var c in d.charts){if(c==null||c.series==null)throw new InvalidDataException("Invalid chart.");foreach(var s in c.series){if(s==null||s.points==null)throw new InvalidDataException("Invalid series.");foreach(var p in s.points)if(p==null||!Finite(p.x)||p.y.HasValue&&!Finite(p.y.Value))throw new InvalidDataException("그래프 값이 유한하지 않습니다.");}}
             foreach(var p in d.syncModes)if(p==null||p.samples==null||!Finite(p.minimum)||!Finite(p.maximum)||!Finite(p.rateMultiplierB)||p.rateMultiplierB<=0||p.samples.Any(s=>s==null||!Finite(s.position)||s.timeA.HasValue&&!Finite(s.timeA.Value)||s.timeB.HasValue&&!Finite(s.timeB.Value)))throw new InvalidDataException("Invalid synchronization plan.");
+            if(d.coaching!=null)ValidateCoaching(d.coaching);
+        }
+        private static void ValidateCoaching(CoachingReport c)
+        {
+            bool Valid(double? value)=>!value.HasValue||Finite(value.Value);
+            foreach(var slot in new[]{c.a,c.b})
+            {
+                if(slot==null||slot.frames==null||slot.phases==null||slot.findings==null||
+                    !Valid(slot.anchorX)||!Valid(slot.anchorY)||!Valid(slot.bodyScale)||!Finite(slot.aspect)||
+                    slot.frames.Any(f=>f==null||!Finite(f.playbackTime)||f.points==null||
+                        f.points.Any(p=>p==null||!Finite(p.x)||!Finite(p.y)))||
+                    slot.phases.Any(p=>p==null||!Valid(p.duration)||p.features==null||
+                        p.features.Any(f=>f==null||!Valid(f.first)||!Valid(f.last)||!Valid(f.peak)||!Valid(f.change))))
+                    throw new InvalidDataException("Invalid coaching sequence.");
+            }
+            if(c.comparisons==null||c.candidates==null||c.candidates.Count>3||c.limitations==null||
+                c.comparisons.Concat(c.candidates).Concat(c.a.findings).Concat(c.b.findings)
+                    .Any(f=>f==null||!Valid(f.valueA)||!Valid(f.valueB)||!Valid(f.difference)||!Valid(f.evidence)))
+                throw new InvalidDataException("Invalid coaching finding.");
         }
         private static void ValidateValue(DisplayValue v){if(v==null||v.value.HasValue&&!Finite(v.value.Value)||v.confidence.HasValue&&(!Finite(v.confidence.Value)||v.confidence<0||v.confidence>1))throw new InvalidDataException("Invalid measurement.");}
         private static bool Finite(double v)=>!double.IsNaN(v)&&!double.IsInfinity(v);
@@ -61,6 +80,12 @@ namespace PitchAnalyzer.Core.Dashboard
             copy.a.ballValues.Clear();copy.a.ballValues.AddRange(copy.metrics.Where(m=>m.group=="ball").Select(m=>m.a));
             copy.b.ballValues.Clear();copy.b.ballValues.AddRange(copy.metrics.Where(m=>m.group=="ball").Select(m=>m.b));
             copy.a.ballComparisonBasis=copy.b.ballComparisonBasis="";
+            if(copy.coaching!=null)
+            {
+                copy.coaching.a.frames.Clear();copy.coaching.b.frames.Clear();
+                copy.coaching.overlayAllowed=copy.coaching.videoOverlayAllowed=false;
+                copy.coaching.overlayReason="공유 리포트에는 근거 프레임 번호가 포함됩니다.";
+            }
             return copy;
         }
     }

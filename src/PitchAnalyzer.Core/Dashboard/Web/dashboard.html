@@ -117,7 +117,8 @@ async function runAnalysis(goHome){
         $('analyze').disabled=true;message('로컬 분석 중…');
         const a=await inputs('a'), b=await inputs('b');
         const body={poseA:a.pose,poseB:b.pose,ballA:a.ball,ballB:b.ball,fileA:a.name,fileB:b.name,
-            handA:a.hand,handB:b.hand,manualA:a.manual,manualB:b.manual,editA:a.edit,editB:b.edit,filtered:$('filtered').checked};
+            handA:a.hand,handB:b.hand,manualA:a.manual,manualB:b.manual,editA:a.edit,editB:b.edit,filtered:$('filtered').checked,
+            targetB:targetB.checked,samePitcher:samePitcher.checked};
         data=await(await api('/api/analyze',body)).json();
         analysisReady=true;render();message('C# 분석 완료 · A/B');
         if(goHome)navigate('home');
@@ -163,5 +164,6 @@ render=function(){
         baselinePanel.append(table);
     }
 };
+__COACHING_SCRIPT__
 render();if(!online)message('오프라인 독립 HTML · 그래프/상세/타임라인/결과 JSON 불러오기 사용 가능 · 새 분석·기록 저장·내보내기는 로컬 C# 서버에서 사용하세요.');if(online)api("/api/demo").then(r=>r.json()).then(d=>{data=d;render()}).catch(e=>message(e.message));window.pitchDashboard={getData:()=>data,navigate};})();
 </script></body></html>

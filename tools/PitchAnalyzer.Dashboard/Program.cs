@@ -15,8 +15,9 @@ var jsonOptions=new JsonSerializerOptions{IncludeFields=true};
 var poseA=await new JsonPoseProvider().LoadAsync(Path.Combine(repo,"samples/video_a_landmarks.json"));
 var poseB=await new JsonPoseProvider().LoadAsync(Path.Combine(repo,"samples/video_b_landmarks.json"));
 var ball=BallTrackJson.Read(await File.ReadAllTextAsync(Path.Combine(repo,"samples/ball_tracking_contract.json")));
-var engine=new Engine();var pa=engine.Analyze(poseA);var pb=engine.Analyze(poseB);var br=new BallAnalyzer().Analyze(ball);
+var engine=new Engine(new AnalysisSettings{RetainCoachingFrames=true});var pa=engine.Analyze(poseA);var pb=engine.Analyze(poseB);var br=new BallAnalyzer().Analyze(ball);
 var demo=DashboardBuilder.Build(poseA,pa,poseB,pb,ball,br,ball,br,fileA:"video_a_landmarks.json",fileB:"video_b_landmarks.json");
+demo.coaching=CoachingAnalyzer.Build(demo,poseA,pa,poseB,pb);
 demo.notice+=" 가상 관절과 공은 각각 별도 표본이며 동일 투구를 나타내지 않습니다. 손목–공 원본 정합성을 확인하지 않았습니다.";
 records[demo.analysisId]=MakeRecord(demo,new AnalysisSettings(),ball,ball,"가상 관절/공 별도 표본",poseA,poseB);
 File.WriteAllText(Path.Combine(output,"dashboard.html"),DashboardReport.Html(demo));
@@ -51,9 +52,10 @@ app.MapPost("/api/analyze",(AnalyzeRequest input)=>
     var settings=new AnalysisSettings{UseProductionEventDetectionForSyntheticData=input.production};
     var a=Prepare(input.poseA,input.ballA,input.handA,input.editA);
     var b=Prepare(input.poseB,input.ballB,input.handB,input.editB);
-    var analyzer=new Engine(settings);
     DashboardDocument Build(bool corrected)
     {
+        settings.RetainCoachingFrames=corrected;
+        var analyzer=new Engine(settings);
         var ar=analyzer.Analyze(a.Pose,corrected?Manual(input.manualA):null);
         var br=analyzer.Analyze(b.Pose,corrected?Manual(input.manualB):null);
         var d=DashboardBuilder.Build(a.Pose,ar,b.Pose,br,a.Track,Ball(a,ar),b.Track,Ball(b,br),
@@ -62,6 +64,7 @@ app.MapPost("/api/analyze",(AnalyzeRequest input)=>
         d.b.captureQuality!.groundReferenceMetersPerPixel=corrected?b.GroundScale:null;
         d.a.captureQuality.projectedStrideMeters=corrected?a.ProjectedStrideMeters(ar,input.filtered):null;
         d.b.captureQuality.projectedStrideMeters=corrected?b.ProjectedStrideMeters(br,input.filtered):null;
+        if(corrected)d.coaching=CoachingAnalyzer.Build(d,a.Pose,ar,b.Pose,br,input.targetB,input.samePitcher);
         return d;
     }
     var before=input.filtered||a.HasCorrections||b.HasCorrections||input.manualA.Count+input.manualB.Count>0?Build(false):null;
@@ -77,6 +80,7 @@ app.MapPost("/api/export/{format}",(string format,JsonElement body)=>
     var d=DashboardJson.Read(body.GetRawText());
     return format switch{"html"=>Results.File(System.Text.Encoding.UTF8.GetBytes(DashboardReport.Html(d)),"text/html","pitch-report.html"),
         "json"=>Results.File(System.Text.Encoding.UTF8.GetBytes(DashboardJson.Write(DashboardJson.PublicReport(d))),"application/json","pitch-report.json"),
+        "coaching-csv" when d.coaching!=null=>Results.File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(DashboardReport.CoachingCsv(d.coaching))).ToArray(),"text/csv","pitch-coaching.csv"),
         "csv"=>Results.File(System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(DashboardReport.Csv(d))).ToArray(),"text/csv","pitch-report.csv"),_=>Results.BadRequest("Unknown format")};
 });
 app.MapGet("/api/history",()=>Results.Json(history.ListIds().Select(id=>{try{var r=history.Load(id);return new{r.analysisId,r.createdUtc,r.pitcherName};}catch(IOException){return null;}}).Where(r=>r!=null)));
@@ -107,7 +111,7 @@ static BallAnalysis? Ball(ReviewInput s,PitchAnalysis p) => s.Track==null?null:n
     new BallReleaseOptions { alignmentConfirmed=s.Edits.aligned, allowOccludedBracket=true, nearWristPixels=.03125*s.Track.width,
         separatedWristPixels=.046875*s.Track.width });
 static string FindRepo(){var path=new DirectoryInfo(Directory.GetCurrentDirectory());while(path!=null){if(File.Exists(Path.Combine(path.FullName,"PitchAnalyzer.sln")))return path.FullName;path=path.Parent;}throw new DirectoryNotFoundException("Run inside PitchAnalyzer checkout.");}
-public sealed class AnalyzeRequest{public JsonElement poseA,poseB,ballA,ballB;public string? fileA,fileB,handA,handB;public bool filtered,production;public List<ManualPhase> manualA=new(),manualB=new();public SlotEdits? editA,editB;}
+public sealed class AnalyzeRequest{public JsonElement poseA,poseB,ballA,ballB;public string? fileA,fileB,handA,handB;public bool filtered,production,targetB,samePitcher;public List<ManualPhase> manualA=new(),manualB=new();public SlotEdits? editA,editB;}
 public sealed class ManualPhase{public string phase="";public int frame;}
 public sealed class SaveRequest{public JsonElement dashboard;public string? pitcherName,notes;}
 public sealed class CompareRequest{public string a="",b="";}
