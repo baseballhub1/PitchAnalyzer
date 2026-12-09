@@ -164,6 +164,12 @@ if args.video:
     else:
         raise AssertionError("Mismatching source accepted")
 
+api("/api/history", {"dashboard": demo, "pitcherName": "Stage11 synthetic legacy history"})
+recompare = json.loads(api("/api/recompare", {"a": demo["analysisId"], "b": demo["analysisId"]}))
+saved_history = call("/pitches", [{"pitcherId": index, "date": "2026-11-04", "pitchType": "기타",
+                                 "analysisId": recompare["analysisId"], "slot": "A", "synthetic": True}])
+verify("a recomparison of saved reports retains slot calibration on library save", saved_history[0]["inserted"] and
+       json.loads(call(f'/pitches/{saved_history[0]["id"]}')["record"]["calibration"])["Settings"])
 verify("session deletion removes its associated pitches",
        call(f"/sessions/{session}", method="DELETE")["removed"] == 1 and call(f"/players/{index}/sessions")["total"] == 0)
 verify("player deletion succeeds", call(f"/players/{index}", method="DELETE")["removed"] == 1)

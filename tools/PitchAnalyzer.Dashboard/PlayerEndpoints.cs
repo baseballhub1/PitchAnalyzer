@@ -134,14 +134,25 @@ internal static class PlayerEndpoints
     private static PitchSource Source(PitchSave pitch,DashboardDocument doc,AnalysisRecord? record)
     {
         var slot=pitch.Slot??"A";
-        DashboardInputSettings? settings=null;
-        if(!string.IsNullOrWhiteSpace(record?.settingsJson)&&record.settingsJson.TrimStart().StartsWith('{'))
-        {
-            var session=DashboardJson.Parse<DashboardSessionSettings>(record.settingsJson);
-            settings=slot=="A"?session.a:session.b;
-        }
+        var settings=SlotSettings(record?.settingsJson,slot);
         return new PitchSource(pitch,doc,settings==null?null:DashboardJson.Write(settings),
             slot=="A"?record?.calibrationAJson:record?.calibrationBJson,settings?.ballSourceId);
+    }
+
+    private static DashboardInputSettings? SlotSettings(string? json,string slot)
+    {
+        string property=slot=="A"?"a":"b";
+        // Recompare wraps each source record's settings as a JSON string under its slot.
+        for(int depth=0;depth<16 && !string.IsNullOrWhiteSpace(json) && json.TrimStart().StartsWith('{');depth++)
+        {
+            using var envelope=JsonDocument.Parse(json);
+            if(!envelope.RootElement.TryGetProperty(property,out var selected))return null;
+            if(selected.ValueKind==JsonValueKind.Object)
+                return DashboardJson.Parse<DashboardInputSettings>(selected.GetRawText());
+            if(selected.ValueKind!=JsonValueKind.String)return null;
+            json=selected.GetString();
+        }
+        return null;
     }
 
     private static IResult Download(string file,string mime,string name)=>Results.File(
