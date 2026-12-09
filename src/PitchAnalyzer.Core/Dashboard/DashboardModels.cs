@@ -83,6 +83,7 @@ namespace PitchAnalyzer.Core.Dashboard
         public List<SyncPlan> syncModes = new List<SyncPlan>();
         public string cameraWarning = "";
         public List<DashboardMetric>? beforeCorrection;
+        public CoachingReport? coaching;
     }
     public sealed class AnalysisRecord
     {

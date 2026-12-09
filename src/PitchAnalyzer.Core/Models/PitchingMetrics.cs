@@ -68,5 +68,7 @@ namespace PitchAnalyzer.Core.Models
         public IReadOnlyList<AngleSample> FilteredAngles { get; internal set; } = System.Array.Empty<AngleSample>();
         public IReadOnlyList<MotionSample> RawMotion { get; internal set; } = System.Array.Empty<MotionSample>();
         public IReadOnlyList<MotionSample> FilteredMotion { get; internal set; } = System.Array.Empty<MotionSample>();
+        internal IReadOnlyList<Utilities.Frame> RawCoachingFrames { get; set; } = System.Array.Empty<Utilities.Frame>();
+        internal IReadOnlyList<Utilities.Frame> FilteredCoachingFrames { get; set; } = System.Array.Empty<Utilities.Frame>();
     }
 }

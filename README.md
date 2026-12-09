@@ -71,6 +71,10 @@ dotnet run --project samples/PitchAnalyzer.Sample -- samples/video_a_landmarks.j
 
 9단계 영상 업로드, A/B 보정 및 재현 가능한 검증 절차는 [9단계 보고서](docs/Stage9Report.md)를 참고하세요. 로컬 대시보드는 기존 관절 JSON과 선택적 MediaPipe 영상 입력을 지원합니다.
 
+## 10단계 투구 자세와 코칭
+
+종합 분석, 투구 자세, 구속 및 공 궤적, A/B 비교와 코칭 리포트를 로컬 대시보드에서 확인할 수 있습니다. 구간별 근거와 실제 영상 검증 방법은 [10단계 보고서](docs/Stage10Report.md)에 있습니다.
+
 ## Unity 통합
 
 6단계는 Unity 없이도 Core·콘솔·가상 데이터 검증을 진행할 수 있습니다. Unity/Hub를 자동 설치하지 않습니다. 현재 검증 결과는 [6단계 보고서](docs/Stage6Report.md), Unity 설치 후 확인할 항목은 [검증 대기 목록](docs/PendingUnityTests.md)에 있습니다.

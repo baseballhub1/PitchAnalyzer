@@ -65,6 +65,11 @@ namespace PitchAnalyzer.Core.Analysis
                 diagnostics.AsReadOnly(), filtered.SelectMany(f => f.Interpolated.Select(joint => (f.Number, joint))).ToArray(),
                 corrections, TimingBasis(video));
             analysis.JointQuality = Array.AsReadOnly(QualityAnalyzer.Joints(raw));
+            if (settings.RetainCoachingFrames)
+            {
+                analysis.RawCoachingFrames = raw;
+                analysis.FilteredCoachingFrames = filtered;
+            }
             if (handSpecified)
             {
                 analysis.RawAngles = Array.AsReadOnly(QualityAnalyzer.Angles(raw, joints));
