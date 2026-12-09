@@ -7,6 +7,8 @@ namespace PitchAnalyzer.Core.Models
     {
         public int FrameNumber { get; set; }
         public double? TimestampSeconds { get; set; }
+        public double CameraOffsetX { get; set; }
+        public double CameraOffsetY { get; set; }
         public List<PoseLandmark> ImageLandmarks { get; set; } = new List<PoseLandmark>();
         public List<PoseLandmark> WorldLandmarks { get; set; } = new List<PoseLandmark>();
     }

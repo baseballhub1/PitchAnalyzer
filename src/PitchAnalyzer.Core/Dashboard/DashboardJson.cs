@@ -34,6 +34,13 @@ namespace PitchAnalyzer.Core.Dashboard
             var expectedPose=Enum.GetNames(typeof(Models.Metric));var expectedBall=Enum.GetNames(typeof(BallTracking.BallMetric));
             if(d.metrics.Count(m=>m.group=="pose"&&expectedPose.Contains(m.id))!=30||d.metrics.Count(m=>m.group=="ball"&&expectedBall.Contains(m.id))!=16)throw new InvalidDataException("Unknown metric IDs.");
             foreach(var m in d.metrics)foreach(var v in new[]{m.a,m.b,m.difference})ValidateValue(v);
+            if(d.beforeCorrection!=null)
+            {
+                if(d.beforeCorrection.Count!=46||d.beforeCorrection.Any(m=>m==null)||
+                    !d.beforeCorrection.Select(m=>m.id).SequenceEqual(d.metrics.Select(m=>m.id)))
+                    throw new InvalidDataException("Invalid baseline measurements.");
+                foreach(var m in d.beforeCorrection)foreach(var v in new[]{m.a,m.b,m.difference})ValidateValue(v);
+            }
             foreach(var c in d.charts){if(c==null||c.series==null)throw new InvalidDataException("Invalid chart.");foreach(var s in c.series){if(s==null||s.points==null)throw new InvalidDataException("Invalid series.");foreach(var p in s.points)if(p==null||!Finite(p.x)||p.y.HasValue&&!Finite(p.y.Value))throw new InvalidDataException("그래프 값이 유한하지 않습니다.");}}
             foreach(var p in d.syncModes)if(p==null||p.samples==null||!Finite(p.minimum)||!Finite(p.maximum)||!Finite(p.rateMultiplierB)||p.rateMultiplierB<=0||p.samples.Any(s=>s==null||!Finite(s.position)||s.timeA.HasValue&&!Finite(s.timeA.Value)||s.timeB.HasValue&&!Finite(s.timeB.Value)))throw new InvalidDataException("Invalid synchronization plan.");
         }
@@ -47,6 +54,8 @@ namespace PitchAnalyzer.Core.Dashboard
             copy.a.cameraId=copy.b.cameraId="";
             copy.a.diagnostics.Clear();copy.b.diagnostics.Clear();
             foreach(var m in copy.metrics)foreach(var v in new[]{m.a,m.b,m.difference})v.basis="";
+            if(copy.beforeCorrection!=null)
+                foreach(var m in copy.beforeCorrection)foreach(var v in new[]{m.a,m.b,m.difference})v.basis="";
             copy.a.poseValues.Clear();copy.a.poseValues.AddRange(copy.metrics.Where(m=>m.group=="pose").Select(m=>m.a));
             copy.b.poseValues.Clear();copy.b.poseValues.AddRange(copy.metrics.Where(m=>m.group=="pose").Select(m=>m.b));
             copy.a.ballValues.Clear();copy.a.ballValues.AddRange(copy.metrics.Where(m=>m.group=="ball").Select(m=>m.a));

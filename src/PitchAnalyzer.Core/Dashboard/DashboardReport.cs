@@ -20,9 +20,21 @@ namespace PitchAnalyzer.Core.Dashboard
         }
         public static string Csv(DashboardDocument document)
         {
-            var d=DashboardJson.PublicReport(document);var text=new StringBuilder("Metric,Slot,Value,Unit,Status,EvidenceScore,FailureReason,Limitation\r\n");
-            foreach(var m in d.metrics)foreach(var slot in new[]{("A",m.a),("B",m.b),("B-A",m.difference)})
-                text.AppendLine(string.Join(",",new object?[]{m.id,slot.Item1,slot.Item2.value,slot.Item2.unit,slot.Item2.status,slot.Item2.confidence,slot.Item2.reason,slot.Item2.limitation}.Select(v=>"\""+(Convert.ToString(v,CultureInfo.InvariantCulture)??"").Replace("\"","\"\"")+"\"")));
+            var d=DashboardJson.PublicReport(document);
+            var text=new StringBuilder("Metric,Slot,Value,Unit,Status,EvidenceScore,FailureReason,Limitation,BeforeValue,BeforeStatus,CaptureQuality,CameraView,ValidFrameFraction,JointDetectionFraction,BallTrackingFraction,PoseInterpolationFraction,BallInterpolationFraction,ReleaseEvidence,DistanceCalibration\r\n");
+            foreach(var m in d.metrics)
+            {
+                var previous=d.beforeCorrection?.FirstOrDefault(row=>row.id==m.id);
+                foreach(var slot in new[]{("A",m.a,previous?.a,d.a.captureQuality),("B",m.b,previous?.b,d.b.captureQuality),
+                    ("B-A",m.difference,previous?.difference,(CaptureQuality?)null)})
+                {
+                    var q=slot.Item4;
+                    text.AppendLine(string.Join(",",new object?[]{m.id,slot.Item1,slot.Item2.value,slot.Item2.unit,slot.Item2.status,
+                        slot.Item2.confidence,slot.Item2.reason,slot.Item2.limitation,slot.Item3?.value,slot.Item3?.status,q?.overall,q?.cameraView,
+                        q?.validFrames,q?.jointDetection,q?.ballTracking,q?.poseInterpolated,q?.ballInterpolated,q?.releaseEvidence,q?.calibration}
+                        .Select(v=>"\""+(Convert.ToString(v,CultureInfo.InvariantCulture)??"").Replace("\"","\"\"")+"\"")));
+                }
+            }
             return text.ToString();
         }
     }

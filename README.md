@@ -67,6 +67,10 @@ dotnet run --project samples/PitchAnalyzer.Sample -- samples/video_a_landmarks.j
 출력의 릴리스는 자세에서 계산한 추정 시점입니다. 거리와 각도는 영상 평면에 투영된 값이며, 높이와 상대 보폭은 고정된 화면상 신장 대용치에 대한 비율입니다. 값이 없으면 `Unavailable`을 표시하며 비교 차이도 비워 둡니다.
 
 
+## 9단계 영상 분석 보정
+
+9단계 영상 업로드, A/B 보정 및 재현 가능한 검증 절차는 [9단계 보고서](docs/Stage9Report.md)를 참고하세요. 로컬 대시보드는 기존 관절 JSON과 선택적 MediaPipe 영상 입력을 지원합니다.
+
 ## Unity 통합
 
 6단계는 Unity 없이도 Core·콘솔·가상 데이터 검증을 진행할 수 있습니다. Unity/Hub를 자동 설치하지 않습니다. 현재 검증 결과는 [6단계 보고서](docs/Stage6Report.md), Unity 설치 후 확인할 항목은 [검증 대기 목록](docs/PendingUnityTests.md)에 있습니다.

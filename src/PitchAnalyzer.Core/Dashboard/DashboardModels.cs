@@ -50,12 +50,14 @@ namespace PitchAnalyzer.Core.Dashboard
         public string coordinateMode = "raw";
         public string videoFileName = "", hand = "Unspecified", source = "Unspecified", clockBasis = "playback", cameraId = "";
         public double captureScale = 1, timestampOrigin;
+        public int width, height;
         public bool hasBall;
         public string ballReleaseMethod = "Unavailable", ballComparisonBasis = "";
         public List<FrameStamp> frames = new List<FrameStamp>();
         public List<TimelineEvent> events = new List<TimelineEvent>();
         public List<DisplayValue> poseValues = new List<DisplayValue>(), ballValues = new List<DisplayValue>();
         public List<string> diagnostics = new List<string>();
+        public CaptureQuality? captureQuality;
     }
     public sealed class SyncSample
     {
@@ -80,6 +82,7 @@ namespace PitchAnalyzer.Core.Dashboard
         public List<DashboardChart> charts = new List<DashboardChart>();
         public List<SyncPlan> syncModes = new List<SyncPlan>();
         public string cameraWarning = "";
+        public List<DashboardMetric>? beforeCorrection;
     }
     public sealed class AnalysisRecord
     {

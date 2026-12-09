@@ -16,6 +16,8 @@ namespace PitchAnalyzer.Core.BallTracking
         public double timestampOriginSeconds;
         public double captureSecondsPerPlaybackSecond = 1;
         public bool captureTimingConfirmed, ballIdentityVerified;
+        public bool cameraMotionDetected, irregularTiming;
+        public double? cameraMotionCoverage, medianFrameIntervalSeconds;
         public SpeedCalibration? calibration;
         public List<BallFrame> frames = new List<BallFrame>();
     }
@@ -50,6 +52,7 @@ namespace PitchAnalyzer.Core.BallTracking
     public sealed class BallReleaseOptions
     {
         public bool alignmentConfirmed;
+        public bool allowOccludedBracket;
         public double poseTimeOffsetSeconds;
         public int? manualFrame;
         public double nearWristPixels = 20;

@@ -4,6 +4,7 @@ obj/
 TestResults/
 *.user
 .venv-stage7/
+.venv/
 __pycache__/
 .pytest_cache/
 *.pyc
